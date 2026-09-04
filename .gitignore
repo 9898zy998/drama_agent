@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.cache/
+log/
+*_workspace/
+*_workspace_*/
+plan_store/
+nohup.txt
+final_output.txt
+*.env
