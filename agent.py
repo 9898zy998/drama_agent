@@ -9,7 +9,7 @@ import re
 import sys
 import time
 import uuid
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field, asdict, replace
 from enum import Enum
 from typing import Any, Callable, Protocol
 from semantic_flow_sdk import OpenAIProxy
@@ -51,7 +51,7 @@ DEFAULT_EPISODE_MODEL = "claude-4.6-opus-qiniu"
 DEFAULT_STORY_PLAN_MODEL = "gemini-3.7-flash"#"gemini-3-flash-preview"#
 DEFAULT_KNOWLEDGE_RETRIEVER_MODEL = "gemini-3.7-flash"#"gemini-3-flash-preview"#
 JUDGE_PASS_SCORE_THRESHOLD = 85  # Judge 高分仍不能覆盖程序化硬性检查
-STORY_PLAN_ARC_RETRY_MAX = 3  # 每个十集弧独立重试上限
+STORY_PLAN_JUDGE_ROUNDS = 3  # Story Plan 整篇 Judge 轮次上限（含初稿）
 logger = logging.getLogger(__name__)
 _llm_client: Any | None = None
 
@@ -105,8 +105,6 @@ SCENE_VARIETY_RULES = load_prompt("common/scene_variety_rules.md")
 
 DRAMA_QUALITY_RULES = load_prompt("common/drama_quality_rules.md")
 
-# REVERSAL_HOOK_DIGEST = load_prompt("common/reversal_hook_digest.md")
-
 WORLD_BIBLE_RULES_BASE = load_prompt("stages/01_world_bible.md")
 
 WORLD_BIBLE_RULES_APPRENTICESHIP = load_prompt("stages/01_world_bible_apprenticeship.md")
@@ -117,8 +115,6 @@ def _world_bible_rules(has_apprenticeship: bool) -> str:
     lines = WORLD_BIBLE_RULES_BASE.splitlines()
     # 插在“输入范围”之后
     return "\n".join(lines[:3] + [WORLD_BIBLE_RULES_APPRENTICESHIP.rstrip()] + lines[3:]) + "\n"
-
-WORLD_BIBLE_RULES = WORLD_BIBLE_RULES_BASE
 
 STORY_EXPANSION_RULES_BASE = load_prompt("stages/03_story_expansion.md")
 
@@ -154,8 +150,6 @@ def _story_expansion_rules(
         + lines[insert_at:]
     )
 
-STORY_EXPANSION_RULES = STORY_EXPANSION_RULES_BASE
-
 CHARACTER_BIBLE_RULES_BASE = load_prompt("stages/02_character_bible.md")
 
 CHARACTER_BIBLE_RULES_APPRENTICESHIP = load_prompt("stages/02_character_bible_apprenticeship.md")
@@ -165,8 +159,6 @@ def _character_bible_rules(has_apprenticeship: bool) -> str:
         return CHARACTER_BIBLE_RULES_BASE
     lines = CHARACTER_BIBLE_RULES_BASE.splitlines()
     return "\n".join(lines[:2] + [CHARACTER_BIBLE_RULES_APPRENTICESHIP.rstrip()] + lines[2:])
-
-CHARACTER_BIBLE_RULES = CHARACTER_BIBLE_RULES_BASE
 
 STORY_PLAN_RULES_BASE = load_prompt("stages/04_story_plan.md")
 
@@ -182,8 +174,6 @@ def _story_plan_rules(has_apprenticeship: bool) -> str:
         10,
     )
     return "\n".join(lines[:insert_at] + STORY_PLAN_RULES_APPRENTICESHIP.splitlines() + lines[insert_at:])
-
-STORY_PLAN_RULES = STORY_PLAN_RULES_BASE
 
 EPISODE_WRITE_RULES = load_prompt("stages/08_episode_writing.md")
 
@@ -208,8 +198,6 @@ def _batch_outline_rules(has_apprenticeship: bool) -> str:
     return "\n".join(
         lines[:insert_at] + BATCH_OUTLINE_RULES_APPRENTICESHIP.splitlines() + lines[insert_at:]
     )
-
-BATCH_OUTLINE_RULES = BATCH_OUTLINE_RULES_BASE
 
 CONTINUITY_MEMORY_RULES = load_prompt("stages/06_continuity_memory.md")
 
@@ -315,12 +303,6 @@ class RelationshipEventRetriever:
     """按「A对B阶段|B对A阶段」检索甜宠互动行为规则库。"""
 
     STAGE_NAMES = ("敌对", "排斥", "无感", "注意", "在意", "动心", "确认", "深情", "疏离")
-    LATE_STAGES = frozenset({"确认", "深情"})
-    CARETAKING_MARKERS = ("包扎", "送热", "热食", "热牛奶", "披外套", "挡刀", "擦药")
-    TENSION_MARKERS = ("误会", "误以为", "假扮", "装成", "命令", "警告", "交易", "演戏", "误判")
-    LATE_INTIMACY_MARKERS = (
-        "床上", "床榻", "上床", "情欲", "欢好", "缠绵", "宽衣", "肚兜", "春宵", "情趣",
-    )
     # 无阶段上下文时的兜底关系对：早期弧不灌确认/深情，避免规划一上来就被带到恋人模式。
     DEFAULT_PAIRS_EARLY = (
         ("排斥", "排斥"), ("排斥", "注意"), ("注意", "注意"),
@@ -338,27 +320,6 @@ class RelationshipEventRetriever:
         # 关系对 key -> 该 key 下的行为聚类，每个聚类含类别名与若干条行为规则。
         self._pairs: dict[str, list[dict[str, Any]]] = {}
         self._loaded = False
-
-    @classmethod
-    def _is_late_intimacy(cls, rule: str) -> bool:
-        return any(marker in rule for marker in cls.LATE_INTIMACY_MARKERS)
-
-    @classmethod
-    def _is_caretaking(cls, rule: str) -> bool:
-        return any(marker in rule for marker in cls.CARETAKING_MARKERS)
-
-    @classmethod
-    def _has_tension(cls, rule: str) -> bool:
-        return any(marker in rule for marker in cls.TENSION_MARKERS)
-
-    @classmethod
-    def _pop_priority(cls, rule: str) -> int:
-        # Higher is popped first. Prefer tension intimacy; bury caretaking pipelines.
-        if cls._has_tension(rule):
-            return 2
-        if cls._is_caretaking(rule):
-            return 0
-        return 1
 
     def _ensure_loaded(self) -> None:
         if self._loaded:
@@ -474,46 +435,6 @@ class RelationshipEventRetriever:
                 deduped.append(pair)
         return deduped
 
-    def _keys_for_stage(self, stage: str, stage_set: set[str]) -> list[str]:
-        """单阶段候选关系对：同阶段精确对优先，再双侧均在 bible 阶段集内，最后单侧命中。"""
-        exact = f"{stage}|{stage}"
-        exact_keys = [exact] if exact in self._pairs else []
-        both = [
-            key
-            for key in self._pairs
-            if key not in exact_keys
-            and stage in key.split("|")
-            and all(s in stage_set for s in key.split("|"))
-        ]
-        either = [
-            key
-            for key in self._pairs
-            if key not in exact_keys
-            and key not in both
-            and stage in key.split("|")
-        ]
-        return exact_keys + both + either
-
-    def _planning_pair_keys(self, stages: list[str]) -> list[str]:
-        """story_planning 取样 key：精确同阶段 + STAGE_NAMES 上下相邻阶段对（双向）。"""
-        order = {name: i for i, name in enumerate(self.STAGE_NAMES)}
-        keys: list[str] = []
-
-        def _add(key: str) -> None:
-            if key in self._pairs and key not in keys:
-                keys.append(key)
-
-        staged = [s for s in stages if s in order]
-        for stage in staged:
-            _add(f"{stage}|{stage}")
-        for i, a in enumerate(staged):
-            for b in staged[i + 1 :]:
-                if abs(order[a] - order[b]) != 1:
-                    continue
-                _add(f"{a}|{b}")
-                _add(f"{b}|{a}")
-        return keys
-
     def _candidate_tiers(self, stage_pairs: list[tuple[str, str]]) -> list[list[str]]:
         """按命中精度分层：精确阶段对 > 双侧阶段命中 > 单侧阶段命中。"""
         stage_set = {s for pair in stage_pairs for s in pair}
@@ -556,8 +477,6 @@ class RelationshipEventRetriever:
         samples: list[dict[str, Any]],
         max_items: int,
         usage_hint: str = "",
-        stages: list[str] | None = None,
-        per_stage_quota: int | None = None,
     ) -> str:
         if not samples:
             return "# 甜宠关系事件候选库（RAG）\n\n未检索到可用样本，按甜宠 Skill 正常生成。"
@@ -573,45 +492,12 @@ class RelationshipEventRetriever:
             "",
             f"- 检索阶段对（A对B|B对A）：{pair_label or '未指定（按甜宠主阶段混采）'}",
             f"- 命中关系对：{'、'.join(hit_keys)}",
-            "- 规则中的 A/B 是抽象角色指代，必须替换成本项目角色并按人设改写。",
-            "- 仅作素材参考：可改写，不得照抄；不得新增世界观未有人物/机制，不得改写既定主线结果。",
+            "- 规则中的 A/B 是抽象角色指代，必须替换成本项目角色并按人设落地。",
+            "- 仅作素材参考：动作/台词符合当前人设与处境即可沿用；不得新增世界观未有人物/机制，不得改写既定主线结果。",
         ]
-        if stages and per_stage_quota:
-            lines.append(
-                f"- 按精确同阶段 + 上下相邻阶段对分桶；"
-                f"每个 key 最多 {per_stage_quota} 条"
-                f"（优先不同类别各 1 条，不足再补同 key 其他内容），共 {len(shown)} 条。"
-            )
         if usage_hint:
             lines.append(f"- 使用提示：{usage_hint}")
         lines.append("")
-
-        if stages and any(item.get("stage") for item in shown):
-            # story_planning：按关系对 key 分节（精确同阶段 + 相邻阶段）。
-            by_key: dict[str, list[dict[str, Any]]] = {}
-            key_order: list[str] = []
-            for item in shown:
-                key = str(item.get("stage") or item.get("pair") or "").strip()
-                if not key:
-                    continue
-                if key not in by_key:
-                    by_key[key] = []
-                    key_order.append(key)
-                by_key[key].append(item)
-            n = 0
-            for key in key_order:
-                bucket = by_key.get(key) or []
-                if not bucket:
-                    continue
-                lines.append(f"## 关系对：{key}（{len(bucket)} 条）")
-                for item in bucket:
-                    n += 1
-                    pair = str(item.get("pair", "")).strip() or "未知"
-                    category = str(item.get("category", "")).strip() or "未命名"
-                    rule = str(item.get("rule", "")).strip()
-                    lines.append(f"{n}. [{pair}] 类别：{category}｜{rule}")
-                lines.append("")
-            return "\n".join(lines).rstrip() + "\n"
 
         for i, item in enumerate(shown, 1):
             pair = str(item.get("pair", "")).strip() or "未知"
@@ -626,35 +512,22 @@ class RelationshipEventRetriever:
                 12,
                 "优先用于「关系验证」类事件种子：覆盖排斥/注意→在意→动心→确认的多样互动；"
                 "早期阶段优先改写成误判、假扮、命令式接触或意外吻，禁止五阶段都写成挡险包扎/送热食；"
-                "**必须按 character_bible 人设改写**后再写入事件池，"
-                "只借行为类别与情感节拍，不得照搬规则里的 A/B 动作细节。",
-            )
-        if step.step_type == "story_planning":
-            # 每个关系对 key 配额：精确同阶段 + 上下相邻阶段对，各 8 条。
-            return (
-                8,
-                "按 character_bible 出现的感情阶段，取精确同阶段关系对（如 深情|深情），"
-                "以及上下相邻阶段对（如 动心|确认、确认|深情、深情|疏离 及反向）；"
-                "每个 key 优先抽 8 个不同类别各 1 条，类别不足再用同 key 其他内容补满 8 条；"
-                "只借行为类别，不要照搬照顾/包扎/深情接吻场面；"
-                "各弧允许的亲密行为必须换手段，早期弧优先误判换装、假扮、命令式触碰；"
-                "**必须按人设改写**样本后再落地。",
+                "**必须按 character_bible 人设落地**后再写入事件池，"
+                "动作/台词符合人设与当前处境即可沿用，不必为了不像样本而硬改；"
+                "不要带进样本原世界的无关设定（轮椅、异能、妻主、系统、样本原名等）。",
             )
         if step.step_type == "outline_batch":
             return (
                 5,
-                "优先丰富本批互动描写，**必须按人设改写**；不得把样本改回挡险包扎流水线，"
-                "不得改变 story_plan 既定走向与结果。",
+                "优先丰富本批互动描写，**必须按人设落地**；动作/台词符合人设即可沿用，"
+                "不要带进样本原世界的无关设定，不得改变 story_plan 既定走向与结果。",
             )
         return 5, ""
-
-    PER_STAGE_QUOTA_STEPS = frozenset({"story_planning"})
 
     def _build_queues(
         self,
         *,
         keys: list[str],
-        allow_late: bool,
         keywords: list[str],
         rng: random.Random,
     ) -> list[dict[str, Any]]:
@@ -663,19 +536,10 @@ class RelationshipEventRetriever:
         for key in keys:
             clusters: list[dict[str, Any]] = []
             for cluster in self._pairs.get(key, []):
-                rules = cluster["rules"]
-                if not allow_late:
-                    kept = [r for r in rules if not self._is_late_intimacy(r)]
-                    rules = kept or rules
-                rules = list(rules)
+                rules = list(cluster["rules"])
                 rng.shuffle(rules)
-                # 末位先出：优先带张力的规则，其次命中上下文关键词的规则。
-                rules.sort(
-                    key=lambda r: (
-                        self._pop_priority(r),
-                        1 if keywords and any(k in r for k in keywords) else 0,
-                    )
-                )
+                if keywords:
+                    rules.sort(key=lambda r: 1 if any(k in r for k in keywords) else 0)
                 clusters.append({"category": cluster["category"], "rules": rules})
             if not clusters:
                 continue
@@ -702,12 +566,10 @@ class RelationshipEventRetriever:
         self,
         *,
         keys: list[str],
-        allow_late: bool,
         keywords: list[str],
         rng: random.Random,
         quota: int,
         used_rules: set[str] | None = None,
-        stage_tag: str = "",
     ) -> list[dict[str, Any]]:
         """在给定关系对 key 集合内轮转取样，优先类别不重复。"""
         if quota <= 0 or not keys:
@@ -718,7 +580,7 @@ class RelationshipEventRetriever:
         seen_rules = used_rules if used_rules is not None else set()
 
         queues = self._build_queues(
-            keys=keys, allow_late=allow_late, keywords=keywords, rng=rng
+            keys=keys, keywords=keywords, rng=rng
         )
         while len(selected) < quota and queues:
             progressed = False
@@ -736,8 +598,6 @@ class RelationshipEventRetriever:
                     continue
                 used_categories.add(item["category"])
                 seen_rules.add(rule)
-                if stage_tag:
-                    item = {**item, "stage": stage_tag}
                 selected.append(item)
                 if len(selected) >= quota:
                     break
@@ -751,8 +611,6 @@ class RelationshipEventRetriever:
                 if rule in seen_rules:
                     continue
                 seen_rules.add(rule)
-                if stage_tag:
-                    item = {**item, "stage": stage_tag}
                 selected.append(item)
                 if len(selected) >= quota:
                     break
@@ -777,51 +635,11 @@ class RelationshipEventRetriever:
             else []
         )
 
-        # story_planning：精确同阶段 + 上下相邻阶段对，每个 key 抽 N 条。
-        if step.step_type in self.PER_STAGE_QUOTA_STEPS:
-            stages = self._extract_stages(context_text)
-            if not stages:
-                stages = []
-                for a, b in self.DEFAULT_PAIRS_EARLY:
-                    for stage in (a, b):
-                        if stage not in stages:
-                            stages.append(stage)
-            pair_keys = self._planning_pair_keys(stages)
-            stage_pairs: list[tuple[str, str]] = []
-            for key in pair_keys:
-                parts = key.split("|", 1)
-                if len(parts) == 2:
-                    stage_pairs.append((parts[0], parts[1]))
-            selected: list[dict[str, Any]] = []
-            for key in pair_keys:
-                sides = key.split("|", 1)
-                allow_late = any(s in self.LATE_STAGES for s in sides)
-                # 每个 key 独立配额：优先不同类别各 1 条，不足再同 key 补满。
-                bucket = self._select_from_keys(
-                    keys=[key],
-                    allow_late=allow_late,
-                    keywords=keywords,
-                    rng=rng,
-                    quota=per_bucket_quota,
-                    used_rules=set(),
-                    stage_tag=key,
-                )
-                selected.extend(bucket)
-            return self._format_pack(
-                stage_pairs=stage_pairs,
-                samples=selected,
-                max_items=len(selected),
-                usage_hint=usage_hint,
-                stages=stages,
-                per_stage_quota=per_bucket_quota,
-            )
-
         stage_pairs = self._extract_stage_pairs(context_text)
         if not stage_pairs:
             # 无阶段上下文时不要一上来灌确认/深情的床榻规则，避免早期规划被带跑。
             stage_pairs = list(self.DEFAULT_PAIRS_FULL)
 
-        allow_late = any(s in self.LATE_STAGES for pair in stage_pairs for s in pair)
         tiers = self._candidate_tiers(stage_pairs)
         quota = per_bucket_quota
 
@@ -839,7 +657,6 @@ class RelationshipEventRetriever:
             selected.extend(
                 self._select_from_keys(
                     keys=keys,
-                    allow_late=allow_late,
                     keywords=keywords,
                     rng=rng,
                     quota=need,
@@ -1311,10 +1128,16 @@ def _plan_story_skill_entries(plan: Plan) -> list[tuple[str, str, str, str]]:
         for i in range(count)
     ]
 
-def _plan_combined_skill_content(plan: Plan) -> str:
+def _plan_combined_skill_content(plan: Plan, step: PlanStep | None = None) -> str:
+    entries = _plan_story_skill_entries(plan)
+    if step is not None and (
+        step.step_type == "story_planning" or "Story Planner" in step.name
+    ):
+        # Story Plan 不注入甜宠感情描写规则；Outline 及之后阶段仍用全文。
+        entries = [e for e in entries if "甜宠" not in e[0]]
     return "\n\n".join(
         f"# 类型 Skill：{story_type}\n\n{content}"
-        for story_type, _, _, content in _plan_story_skill_entries(plan)
+        for story_type, _, _, content in entries
     )
     
 def _extract_json_string_value(raw: str, key: str) -> str:
@@ -1516,76 +1339,6 @@ def _expected_story_plan_arcs(
     return _episode_batches(episode_count, batch_size)
 
 
-_REVEAL_LEDGER_HEADING = "底牌分层台账"
-
-
-def _story_plan_ledger_block(text: str) -> str:
-    """提取 `### 底牌分层台账` 区块，止于下一个大节标题或首个故事弧标题。"""
-    body = text or ""
-    head = re.search(
-        rf"^\s{{0,3}}(?:#{{1,4}}\s*)?\*{{0,2}}\s*{_REVEAL_LEDGER_HEADING}", body, re.M
-    )
-    if not head:
-        return ""
-    rest = body[head.end():]
-    cut = re.search(
-        r"^#{1,3}(?!#)\s+\S|^#{1,4}\s*[^\n]*?E\d+\s*[-–—]\s*E?\d+[^\n]*故事弧",
-        rest,
-        re.M | re.I,
-    )
-    return (body[head.start():head.end() + cut.start()] if cut else body[head.start():]).strip()
-
-
-def _story_plan_ledger_issues(text: str, episode_count: int) -> list[str]:
-    """底牌分层台账缺失或未覆盖全部十集弧时返回失败项。
-
-    逐弧复核无法发现「各弧各自抢底牌」——每弧单看都只揭了一层，合起来却把
-    后段悬念提前花光。台账把分配方案显式写进骨架，才能逐弧对账。
-    """
-    if not _story_plan_arc_ranges_loose(text):
-        return []
-    ledger = _story_plan_ledger_block(text)
-    if not ledger:
-        return [
-            f"【{_REVEAL_LEDGER_HEADING}缺失】边界表之后必须紧跟 `### {_REVEAL_LEDGER_HEADING}`，"
-            "每个十集弧各一行：`E1-E10：揭开＝<本弧唯一新揭的一层>｜保留＝<本弧结束仍不能回答的模糊点>`。"
-            "动笔前先把全剧底牌按弧分配完，一弧只许揭一层；前 20% 集数覆盖的弧只能填半张结果。"
-            "请补写台账，并让各弧因果链的实际揭露量与台账一致。"
-        ]
-    missing = [
-        f"E{start}-E{end}"
-        for start, end in _expected_story_plan_arcs(episode_count)
-        if not re.search(rf"E{start}\s*[-–—]\s*E?{end}\b", ledger, re.I)
-    ]
-    if missing:
-        return [
-            f"【{_REVEAL_LEDGER_HEADING}不完整】台账缺少这些弧的分层声明：{'、'.join(missing)}。"
-            "每个十集弧都要各有一行「揭开＝…｜保留＝…」，否则无法判断底牌是否被提前消耗。"
-        ]
-    return []
-
-
-def _story_plan_arc_contract(text: str, start: int, end: int) -> str:
-    """本弧的边界表行 + 台账行，作为逐弧复核的分层合同。"""
-    pattern = rf"E{start}\s*[-–—]\s*E?{end}\b"
-    rows = [
-        line.strip()
-        for line in (text or "").splitlines()
-        if line.lstrip().startswith("|") and re.search(pattern, line, re.I)
-    ]
-    ledger_rows = [
-        line.strip()
-        for line in _story_plan_ledger_block(text).splitlines()
-        if re.search(pattern, line, re.I)
-    ]
-    parts: list[str] = []
-    if rows:
-        parts.append("边界表：\n" + "\n".join(rows))
-    if ledger_rows:
-        parts.append(f"{_REVEAL_LEDGER_HEADING}：\n" + "\n".join(ledger_rows))
-    return "\n".join(parts)
-
-
 def _story_plan_coverage_issues(
     text: str,
     episode_count: int,
@@ -1678,7 +1431,6 @@ def build_drama_plan(
             "产出 agent_workspace/character_bible.md；每个主要角色与关键配角均有可执行人物卡，"
             "且每人必须含独立「角色设定」字段（出生与成长背景、阶层位置、职业来源、"
             "谁需要/排斥他、公共危机如何压到个人身上），不得只用身份标签或目标表代替；"
-            "长线核心对手须同时具备完整人物卡与反派卡；关键配角须有不依附主角命令的个人线与行为边界。"
             "不得因出场错峰表或感情阶段表齐全而放过人物卡字段缺失。"
         ),
         agent_count=1,
@@ -1849,13 +1601,6 @@ def build_drama_plan(
         status=PlanStatus.RUNNING.value,
     )
 
-
-def _first_content_line(text: str) -> str:
-    for line in text.splitlines():
-        stripped = line.strip()
-        if stripped:
-            return stripped
-    return ""
 
 def _first_markdown_h1(text: str) -> str:
     """取正文中第一个一级标题（忽略前置分隔线/元数据）。"""
@@ -2183,40 +1928,6 @@ def _keep_first_story_plan_document(text: str) -> str:
         flags=re.M | re.I,
     )
     return best.rstrip() + "\n"
-
-
-def _arc_rewrite_block_is_safe(new_block: str, start: int, end: int) -> str:
-    """弧段重写结果若夹带其他弧/边界表全文，返回拒绝原因；安全则返回空串。"""
-    if not new_block or not new_block.strip():
-        return "空内容"
-    # 禁止夹带边界表或「一、/二、」大节（整篇回灌）
-    if re.search(r"分阶段故事线边界表", new_block):
-        return "夹带分阶段故事线边界表"
-    if re.search(rf"^\s{{0,3}}(?:#{{1,4}}\s*)?\*{{0,2}}\s*{_REVEAL_LEDGER_HEADING}", new_block, re.M):
-        return f"夹带{_REVEAL_LEDGER_HEADING}"
-    if re.search(r"^#{1,3}\s*[一二]、", new_block, re.M):
-        return "夹带一/二大节标题"
-    foreign = []
-    for m in re.finditer(
-        r"^#{1,4}\s*[^\n]*?E(\d+)\s*[-–—]\s*E?(\d+)\b[^\n]*故事弧",
-        new_block,
-        re.M | re.I,
-    ):
-        a, b = int(m.group(1)), int(m.group(2))
-        if (a, b) != (start, end):
-            foreign.append(f"E{a}-E{b}")
-    if foreign:
-        return f"夹带其他故事弧: {', '.join(foreign)}"
-    # 禁止明显半截结尾
-    tail = new_block.rstrip()[-20:]
-    if re.search(r"[：:]\s*【[^】]*$", new_block.rstrip()) or tail.endswith(("【", "：", ":")):
-        return "疑似截断结尾"
-    if _looks_truncated_markdown(new_block):
-        return "疑似截断结尾（末句未写完）"
-    # 弧段重写必须带回本弧的因果链节点，只回灌头部标注等于把整弧内容删掉
-    if not re.search(r"^\s*[*\-+]?\s*\**\s*(?:第\s*\d+\s*集|节点\s*\d+)", new_block, re.M):
-        return "缺少本弧因果链节点（疑似只回灌了头部标注）"
-    return ""
 
 
 def _new_content_starts_at_document_head(new_content: str) -> bool:
@@ -2825,7 +2536,7 @@ class SubAgent:
                         "禁止把前弧接到后弧后面；请 mode=w 按升序完整重写",
                     )
 
-        # 截断稿不得覆盖更完整的现稿（Story Plan 弧段修补必须在全文内原处替换，而不是用半截全文覆盖）。
+        # 截断稿不得覆盖更完整的现稿（禁止用半截全文 mode=w 覆盖已有稿件）。
         if write_mode == "w" and existing and _looks_truncated_markdown(body):
             existing_better = (
                 len(existing) > len(body) * 1.15
@@ -2881,7 +2592,7 @@ class SubAgent:
                 "\n\n【结构完整性优先】目标文档必须写到结构齐全（Story Plan：全部十集故事弧；"
                 "Outline：足够连续叙事段）。若输出在中途被截断，框架会保留已写内容并要求你"
                 "只从断点续写（追加），禁止再用半截全文覆盖已有稿件。"
-                "弧段修订时由框架在全文内原处替换单弧，不要输出整篇 story_plan。"
+                "Judge 未通过时须按反馈整篇覆盖重写 story_plan，不要只输出单弧。"
                 "\n【Story Plan 起笔硬约束】第一次落盘必须从「一、分阶段故事线边界表」或"
                 "`## E1-E10 故事弧` 起笔；严禁先写 E51-E60 等中间/末尾弧再回补前面。"
             )
@@ -3430,6 +3141,8 @@ CREATIVE_REVIEW_SPECS: tuple[CreativeReviewSpec, ...] = (
             "禁止精密仪器与专业方案话术，须日常可拍；但可拍不得退化成一眼定性的符号化魔术秀"
             "（清水变色、植物枯萎、青筋暴起、红笔大字写结论等）——此类出现必须判失败，"
             "并要求改成暧昧可误读的半张线索，由行家对比/考问与人际反应坐实。"
+            "若源上下文含 `retrieval_relationship_events.md`，且失败点涉及感情互动同构，"
+            "重写方向须优先从候选库挑选与该事件感情阶段匹配、本产出未用过的条目"
         ),
     ),
     CreativeReviewSpec(
@@ -3439,32 +3152,21 @@ CREATIVE_REVIEW_SPECS: tuple[CreativeReviewSpec, ...] = (
             "world_enrichment", "story_enrichment", "story_planning", "outline_batch",
         ),
         criteria=(
-            "本维度只查「同一套路是否换皮复用」，判定必须逐段阅读语义，"
-            "严禁用关键词命中、词频统计或正则匹配来认定某段是什么戏。"
-            "**不得按功能类型做配额统计**：不统计同类连排几段、不计算某类占比、不要求高低强度交替、"
-            "不要求逐段标注叙事功能类型或手段指纹。同类戏份连着写、整批集中在同一种冲突形式上，"
-            "只要每次的破局手段与局面结果不同，均不构成失败。\n"
-            "1. 换皮不算差异化：同一套路只换地点、换对手、换货物、换一组动作，仍记为复用；"
-            "真正的差异化必须改变**达成手段或局面结果**"
-            "（从动手改为谈条件、从谈条件改为借人情、从借人情改为当众验货）。"
-            "凡两段/两个节点的破局手段与结果实质相同，判失败并点名应换成哪种手段。\n"
-            "2. 下列套路化桥段全剧各最多一次，再出现必须判失败："
-            "武力挡险后包扎/送热食/披外套；对视后质问身份再用职业身份圆场；"
-            "同一类会议用同一类文件打脸；同一对手重复围堵/别车/断电。\n"
-            "3. 若为 story_planning：每个节点若仍拆成正文/反转/钩子三行字段，必须判失败并要求改回单行因果；"
-            "若只换地点/对手/货物而破局手段与局面结果同构，亦判失败。\n"
-            "4. 替代方案约束（硬线）：feedback 给出的替代破局手段必须同时满足其它硬规则——"
-            "不得建议精密仪器、科学原理讲解或管理学方案包装；不得建议法律流程、报警、执法介入作为翻盘武器；"
-            "不得建议凭空出现的道具、证据或情报（须能写出可拍的取得动作）；"
-            "不得建议悬浮信任标签（送糖果、送早餐、按套路包扎、雨中送伞）。"
-            "凡建议本身会撞上另一条硬规则，即属无效建议，必须换一个可执行方向。\n"
-            "5. 人际机制的差异化标准：「权威/专家/长辈当众站队」是人情社会维度要求的合法机制，"
-            "**不得要求彻底摒弃**；只能要求换成另一种人际机制（利益交换、阵营内讧、软肋施压、"
-            "圈层名声压力、关键人物反水、当场考问真本事等），或换掉达成路径"
-            "（谁请动的、付出什么代价、对手如何反制、局面结果有何不同）。"
-            "同一机制若换了发起人、代价与局面结果，不记为换皮。\n"
-            "失败时 feedback 必须逐条列出「第几段 — 与哪一段复用了同一套路 — 作为依据的那句实际动作」，"
-            "并点名应换哪一种破局手段；不得只笼统说「too repetitive」。"
+            """本维度仅审查「同一套路是否换皮复用」。必须逐段阅读语义，严禁用关键词命中、词频统计或正则匹配。**核心原则**：严禁按功能类型做配额/占比统计，不要求高低强度交替，不限制同类戏份连排。只要每次的破局手段与局面结果不同，即算合格。
+            ### 一、 换皮与差异化判定标准（原1、5合并）
+            1. 换皮即失败：仅更换地点、对手、货物或表面动作，但破局手段（含人际机制）或局面结果实质同构的，一律判定为换皮复用。
+
+            ### 二、 替代方案建议
+            Feedback 提供的替代破局手段必须具备可执行性，凡触犯以下任意一条即属无效建议，必须更换方向：
+            * 禁用精密仪器、科学原理讲解或管理学套话包装；
+            * 禁用法律流程、报警、执法介入作为翻盘武器；
+            * 禁用凭空出现的道具、证据或情报（必须写出可拍的获取动作）；
+            * 禁用悬浮信任标签（如：送糖果、送早餐、套路包扎、雨中送伞）。
+
+            ### 三、 甜宠候选库重写规范（仅当含 `retrieval_relationship_events.md` 时生效）
+            若感情/关系互动类发生同构失败，反馈的重写方向必须：
+            1. 优先挑选匹配当前感情阶段标签且本产出尚未用过的候选条目；
+            2. 按 `character_bible` 落到当前角色的口吻与处境；符合人设与本事件处境的动作/台词，即使接近候选库，不得判失败，也不得要求为了不像样本而硬改；只有带进样本原世界的无关设定才须改掉。"""
         ),
     ),
     CreativeReviewSpec(
@@ -3540,12 +3242,6 @@ CREATIVE_REVIEW_SPECS: tuple[CreativeReviewSpec, ...] = (
             "男主写成万能解题保镖（凡事由他出面摆平、动手救场、掏钱兜底），"
             "或女主降智为被动等待救援的受害者，均判失败，"
             "并指出该弧女主应有的主动判断、交易或反击。"
-            "5. 每集同框（硬线，仅故事类型含甜宠时适用）：「本段允许出现的亲密行为」那一栏"
-            "写的是本弧最高强度的一场，**不是**亲密戏总量上限。"
-            "甜宠题材要求**每个节点（每集）都有男女主同框互动**，且该节点的局面变化里除主线推进外"
-            "**每十集弧最多允许 1 个例外节点**（留给反派或配角视角的推进）；其余节点缺同框关系变化即判失败，"
-            "并逐一点名哪些节点应改写成两人同场博弈。\n"
-            "互动强度须对齐当前感情阶段：排斥/注意期写成误判、假扮、命令式触碰、惩罚性亲密、"
             "路人、仅传闻/伏笔、尚未登场者不必建卡。漏审任一十集弧必须判失败。"
             "失败时 feedback 必须点名「哪一弧、哪个人物、目标是什么、实际做了什么、逻辑断在哪」，"
             "并给出修订方向：改该人物的行动/因果，不要改 character_bible 硬目标。"
@@ -3563,12 +3259,6 @@ CREATIVE_REVIEW_SPECS: tuple[CreativeReviewSpec, ...] = (
             "完成一次阶段性的初步夺权（拿回一个位置、一笔资源或一次话语权），"
             "让观众看到主角有反击能力；把焦点顺势推向更深层的身份疑云或组织暗线，答案保持模糊。"
             "缺任一项须扣分并写清补法。\n"
-            "1b. 底牌分层台账是合同（硬线）：story_plan 边界表后应有 `### 底牌分层台账`，逐弧声明"
-            "「揭开＝本弧唯一新揭的一层｜保留＝本弧结束仍不能回答的模糊点」。"
-            "有台账时以台账该行为准：本弧实际揭露量超出「揭开」列即判失败，"
-            "并点名多揭的是哪一层、应挪到台账哪一行；「保留」列的模糊点若在本弧被回答，同样判失败。"
-            "**不得**因为本弧没有揭开台账分配给其它弧的底牌而判失败——那是别的弧的份额。"
-            "若产出根本没有台账，判失败并要求补写台账，同时说明各弧应如何分层。\n"
             "2. 前期禁止结算（硬线）：**只对落在前期集数内的节点适用**——"
             "跨前期边界的弧（如 60 集剧的 E11–E20）只审 E11–E12 段的节点，"
             "不得把该弧后半段（已属中期）的结算当作前期结算判失败。前期出现下列任何一项必须判失败——"
@@ -3587,21 +3277,37 @@ CREATIVE_REVIEW_SPECS: tuple[CreativeReviewSpec, ...] = (
             "若本弧结束后观众已无重大疑问，判失败并指出应保留哪个模糊点。\n"
             "5. 反后期强行升级：若本弧靠「更大的阴谋」「更强的敌人」「更离谱的身世」凭空加码"
             "来维持压迫感，说明前期消耗过度；判失败并指出应回改的前期结算点，而不是继续往后加码。\n"
-            "6. 根因在边界表时要点名边界表：若本弧的结算是边界表该行的「主线/阶段终点」或底牌分层台账"
-            "直接规定的，说明问题出在上游分配方案而不是本弧节点。此时 feedback 必须写明"
-            "「边界表/台账中 EX-EY 这一行需改成哪种半张结果」，并给出本弧在不与该行冲突的前提下"
-            "可以先做的降级写法；不得只要求本弧节点自行违背边界表。\n"
-            "失败时 feedback 必须点名「哪一弧/哪一批、被提前消耗的是哪个事件或哪条底牌、"
-            "应改成哪种半张结果、新暴露的未知应该是什么」，不得只笼统说「信息释放过快」。"
         ),
     ),
 )
 
+_SCENE_VARIETY_ROMANCE_REWRITE = (
+    "            ### 三、 甜宠候选库重写规范（仅当含 `retrieval_relationship_events.md` 时生效）\n"
+    "            若感情/关系互动类发生同构失败，反馈的重写方向必须：\n"
+    "            1. 优先挑选匹配当前感情阶段标签且本产出尚未用过的候选条目；\n"
+    "            2. 按 `character_bible` 落到当前角色的口吻与处境；符合人设与本事件处境的动作/台词，即使接近候选库，不得判失败，也不得要求为了不像样本而硬改；只有带进样本原世界的无关设定才须改掉。"
+)
+
 def _creative_review_specs_for_step(step: PlanStep) -> list[CreativeReviewSpec]:
-    return [
+    specs = [
         spec for spec in CREATIVE_REVIEW_SPECS
         if step.step_type in spec.step_types
     ]
+    if not _is_story_planning_step(step):
+        return specs
+    # Story Plan 不审感情描写；Outline 仍用完整场次去重标准。
+    stripped: list[CreativeReviewSpec] = []
+    for spec in specs:
+        if spec.key == "scene_variety" and _SCENE_VARIETY_ROMANCE_REWRITE in spec.criteria:
+            stripped.append(
+                replace(
+                    spec,
+                    criteria=spec.criteria.replace(_SCENE_VARIETY_ROMANCE_REWRITE, ""),
+                )
+            )
+        else:
+            stripped.append(spec)
+    return stripped
 
 
 def _extract_named_markdown_section(text: str, heading: str) -> str:
@@ -3615,18 +3321,43 @@ def _extract_named_markdown_section(text: str, heading: str) -> str:
 
 
 def _creative_judge_source_block(spec: CreativeReviewSpec, source_context: str) -> str:
-    """Story Plan 逻辑 Judge 优先保留人物设定，避免 18k 截断切掉目标账本。"""
+    """按 Judge 维度优先保留关键源文件，避免 18k 截断切掉关键材料。"""
     raw = (source_context or "").strip()
-    if spec.key != "plan_coherence":
-        return raw[:18000]
-    parts: list[str] = []
-    for heading in ("character_bible.md", "world_bible.md"):
-        block = _extract_named_markdown_section(raw, heading)
-        if block:
-            parts.append(block)
-    if parts:
-        return "\n\n".join(parts)
-    return raw[:24000]
+    if spec.key == "plan_coherence":
+        parts: list[str] = []
+        for heading in ("character_bible.md", "world_bible.md"):
+            block = _extract_named_markdown_section(raw, heading)
+            if block:
+                parts.append(block)
+        if parts:
+            return "\n\n".join(parts)
+        return raw[:24000]
+    if spec.key in {"scene_variety", "event_variety"}:
+        # 去重/创新 Judge：优先保住人物设定 + 关系事件候选库，供失败时写重写方向
+        preferred: list[str] = []
+        for heading in (
+            "character_bible.md",
+            "retrieval_relationship_events.md",
+            "world_bible.md",
+        ):
+            block = _extract_named_markdown_section(raw, heading)
+            if block:
+                preferred.append(block)
+        if preferred:
+            joined = "\n\n".join(preferred)
+            if len(joined) >= 18000:
+                return joined[:18000]
+            # 余量再拼其它源上下文（去重后）
+            remainder = raw
+            for block in preferred:
+                remainder = remainder.replace(block, "", 1)
+            remainder = remainder.strip()
+            if remainder:
+                budget = 18000 - len(joined) - 2
+                if budget > 200:
+                    return f"{joined}\n\n{remainder[:budget]}"
+            return joined
+    return raw[:18000]
 
 
 def _flatten_arc_audits(arc_audits: Any) -> list[str]:
@@ -4424,18 +4155,16 @@ def _fidelity_rules_for_judge(
             "可主动发起的行动、出场集数与「不可以写成的样子」。"
             "关键配角须有不依附主角命令的个人线与行为边界；不必每人一条完整个人故事弧，"
             f"{gate_note}\n"
-            "3. 长线核心对手若贯穿多弧，须在关键配角人物卡中另有完整人物卡（含角色设定），"
-            "不得只写反派卡。\n"
-            "4. 重要配角尽量按十集弧错峰出场（每弧优先新推一名）；多名反派尽量每十集弧只新推/升级一名主对手；"
+            "3. 重要配角尽量按十集弧错峰出场（每弧优先新推一名）；多名反派尽量每十集弧只新推/升级一名主对手；"
             "开局刚需角色可同弧并存但须标注。"
             "本步不因「某配角出场偏早/偏晚」或「某弧感情事件偏密」单独判失败，"
             "那些节奏问题留给 Story Plan 处理。\n"
-            "5. 关系变化必须落到行为选择，不得只用无感、在意、动心等阶段标签代替。\n"
-            "6. 不得新增源设定没有依据的常驻主角或改变既有身份关系。"
+            "4. 关系变化必须落到行为选择，不得只用无感、在意、动心等阶段标签代替。\n"
+            "5. 不得新增源设定没有依据的常驻主角或改变既有身份关系。"
             + (
                 ""
                 if has_apprenticeship
-                else "\n7. 源世界观未出现「拜师」时，禁止给角色强加拜师/收徒关系线。"
+                else "\n6.源世界观未出现「拜师」时，禁止给角色强加拜师/收徒关系线。"
             )
         ) + mask_rule
     if _is_story_planning_step(step):
@@ -4479,10 +4208,6 @@ def _fidelity_rules_for_judge(
             "\n12. 文档自洽（硬性）：边界表「禁止提前描写」与同弧正文、主推角色、首次登场名单不得互相打架；"
             "禁止列点名的人物不得在同弧正式登场或执行核心事件；若正文需要其登场，必须同步改掉边界表禁令或整段移戏到允许弧。"
             "边界表主线/阶段终点与同弧阶段终点、边界事件、因果链结果必须一致。出现表文矛盾时 fidelity_ok=false。"
-            "\n12b. 底牌分层台账自洽（硬性）：边界表后须有 `### 底牌分层台账`，每个十集弧各一行"
-            "「揭开＝本弧唯一新揭的一层｜保留＝本弧结束仍不能回答的模糊点」。"
-            "台账缺失、缺弧，或同弧正文实际揭露量超出该行「揭开」列、把「保留」列的模糊点当场回答掉，"
-            "均记为表文矛盾，fidelity_ok=false；修订时改台账的分配方案或把多揭的那一层挪到它被分配到的弧。"
         )
         if has_apprenticeship:
             rules += (
@@ -4555,23 +4280,35 @@ def _fidelity_rules_for_judge(
             "15. 知情边界与库存连续：角色不得未被告知就知道对方需求；买家不可以未被告知就知道物品在仓库或者物品的功效。"
             "违反则 fidelity_ok=false。\n"
             "16. 必须遵守已加载 continuity 中的「各角色不知情信息」/「尚不知道」清单："
-            "角色不得使用其尚不知道的事实，除非正文先写出获知路径；违反则 fidelity_ok=false。"
+            "角色不得使用其尚不知道的事实，除非正文先写出获知路径；违反则 fidelity_ok=false。\n"
+            "17. 常识道具与可拍物理：日常道具须符合常识。"
+            "普通自行车通常没有可扣的后衣架、也没有可拔走的点火钥匙；不得编造「扣后衣架/拔车钥匙」一类不合设定的动作。"
+            "书包、车把、刹车、车锁等可用，但动作须与物件真实结构匹配；违反必须判失败并要求改写。\n"
+            "18. 委托/主线目标连贯：开篇写明的目标须贯穿本批直至交付/失败有交代；"
+            "中途调查动作必须服务该目标（查排期、潜入、取证都要写清「为了取回/保全相册」），"
+            "不得无交代地漂移成另一套调查；"
+            "19. 配角登场须有本场必要动机：不得为观察排班表、凑甜宠互动等去向无关配角借文具/问路；"
+            "配角出场须推动本批主线、暴露路径或已规划的关系触发（肢体接触/错位误会）。"
+            "纯路人式硬塞必须判失败。\n"
+            "20. 以可拍常识与因果自洽为准纠错：即使某写法能在 story_plan 找到对应句，"
+            "只要违反 17–19 或人物动机断裂，仍须判失败并要求大纲改成合理写法"
+            "（可同时注明 plan 对应句也需回改）；不得以「plan 如此」放行。"
         )
         if has_apprenticeship:
             rules += (
-                "\n17. 无源依据时，淋雨站一夜、装晕、饿晕、自伤换取拜师/准入必须判失败；"
+                "\n21. 无源依据时，淋雨站一夜、装晕、饿晕、自伤换取拜师/准入必须判失败；"
                 "请求入场/试工后须有明确口头答复；师傅刁难任务、作坊问题须由助理办理。"
                 "女主本批已有行动时，不得再给师傅另开进城卖伞等完整个人支线。"
             )
         else:
             rules += (
-                "\n16. 源世界观未出现「拜师」时，本批不得新写拜师学艺或工序教学主线。"
+                "\n21. 源世界观未出现「拜师」时，本批不得新写拜师学艺或工序教学主线。"
             )
         if mask_rule:
             rules += (
-                "\n17. 若本批边界事件含身份怀疑/当面质问：只能写到怀疑与追问，不得正式揭露身份；"
+                "\n22. 若本批边界事件含身份怀疑/当面质问：只能写到怀疑与追问，不得正式揭露身份；"
                 "质问必须由可拍见的物证触发（工程源文件、带水印成片、内部文件权限、网络资料等）。"
-                "\n18. 下一批若需圆谎，必须从质问同一场景直接承接，并用有既有事实支撑的具体谎言暂时骗过怀疑者。"
+                "\n23. 下一批若需圆谎，必须从质问同一场景直接承接，并用有既有事实支撑的具体谎言暂时骗过怀疑者。"
             )
             rules += mask_rule
         ep_range = _parse_episode_range_from_text(_step_text(step))
@@ -4594,7 +4331,7 @@ def _fidelity_rules_for_judge(
             "每集骨架须来自大纲已有素材，不是另写摘要；允许截取半句或整句、组合原文片段，"
             "并为反转/钩子节拍调换句子或分句顺序；对话中途、话说到一半、问句未答完亦可切断。\n"
             "1a. 禁止加戏（硬性）：不得写入 outline 没有的新事件、新人物行动、新交易、新道具或下一批剧情；"
-            "划分后叙事总字数不得显著超出 outline（通常 ≤120%）；"
+            "划分后叙事总字数不得显著超出 outline；"
             "程序化检查发现 orphan 句或字数超标，必须判失败并要求删改。\n"
             "1b. 密度硬规则：每集须能看出至少4个原子节拍与至少2次有效状态变化；"
             "单纯采购/等待/赶路/调查/准备独占一集必须判失败；"
@@ -4749,6 +4486,8 @@ def _preinject_story_skill(plan: Plan, step: PlanStep) -> dict[str, str]:
         return {}
     injected: dict[str, str] = {}
     for story_type, skill_file, _, skill_content in _plan_story_skill_entries(plan):
+        if _is_story_planning_step(step) and "甜宠" in story_type:
+            continue
         if ( _is_story_enrichment_step(step) or _is_character_enrichment_step(step) or _is_story_planning_step(step) ):
             skill_boundary = "只执行下文的题材机制、因果链、能力边界和保真规则。忽略下文自带的任务描述、<events>/JSON 等输出格式；不得凭 Skill 新增世界观未出现的人物、核心机制或关键道具。Story Plan 阶段须按 Skill 把世界观中的模糊表述具体化（如暴富的金额节点、奖励类型与递进）；写入 story_plan.md 后即成为全剧计划事实。"
             skill_priority = "【类型 Skill 结束】世界观锚点与人物关系不可改；本步骤可在其基础上按 Skill 细化数值、流程与阶段节点。"
@@ -4758,6 +4497,20 @@ def _preinject_story_skill(plan: Plan, step: PlanStep) -> dict[str, str]:
         scoped_content = f"【类型 Skill：{story_type} 使用边界】\n{skill_boundary}\n\n{skill_content}\n\n{skill_priority}"
         injected[f"skills/{skill_file}"] = scoped_content
     return injected
+
+_STORY_PLAN_SCENE_VARIETY_ROMANCE = (
+    "若故事含甜宠：**每个节点（每集）都要有男女主同框互动**。\n\n"
+    "「本段允许出现的亲密行为」那一栏写的是本弧允许达到的**最高强度**一场，不是亲密戏总量上限；把它当总量上限会写出十集只有一个亲密节拍、其余九集男主纯当工具的骨架。\n\n"
+    "同框方式本身也要换手段：不得十集都是「他挡在她身前」或「她质问他身份」。要混用假扮配合、当众护短、吃醋站队、算账逼供、并肩设局、信任裂口。\n"
+)
+
+
+def _scene_variety_rules_for_step(step: PlanStep) -> str:
+    """Story Plan 去掉同框/亲密描写要求；Outline 仍注入完整场次规则。"""
+    if _is_story_planning_step(step):
+        return SCENE_VARIETY_RULES.replace(_STORY_PLAN_SCENE_VARIETY_ROMANCE, "").rstrip() + "\n"
+    return SCENE_VARIETY_RULES
+
 
 def _build_creative_system_instructions(plan: Plan, step: PlanStep) -> str:
     """Compile trusted creative rules into the actual model system prompt."""
@@ -4784,10 +4537,14 @@ def _build_creative_system_instructions(plan: Plan, step: PlanStep) -> str:
         creative_rules = "# 创作系统规则\n世界观与全剧计划中的事实优先于所有 Skill 示例。"
 
     parts = [creative_rules] # 除了世界观扩展和连续性记忆之外步骤的起点
-    if plan.skill_contents: # 填充不同类型的skill
+    skill_body = _plan_combined_skill_content(plan, step) if plan.skill_contents else ""
+    if skill_body.strip(): # 填充不同类型的skill；Story Plan 已剔除甜宠感情描写规则
+        skill_entries = _plan_story_skill_entries(plan)
+        if _is_story_planning_step(step):
+            skill_entries = [e for e in skill_entries if "甜宠" not in e[0]]
         parts.append(
-            f"# 类型叙事 Skill：{'、'.join(plan.story_types)}\n忽略 Skill 自带的任务壳和输出格式，仅执行题材机制、因果链、能力边界与叙事规律。\n"
-            + _plan_combined_skill_content(plan)
+            f"# 类型叙事 Skill：{'、'.join(t for t, _, _, _ in skill_entries)}\n忽略 Skill 自带的任务壳和输出格式，仅执行题材机制、因果链、能力边界与叙事规律。\n"
+            + skill_body
         )
     # 反转/钩子 Skill 全文只给真正要写【反转】【钩子】字段的分集撰写步骤。
     # Story Plan 不预写反转/钩子，不注入摘要；切分步骤只需判定落点，给摘要即可。
@@ -4834,31 +4591,44 @@ def _build_creative_system_instructions(plan: Plan, step: PlanStep) -> str:
         # Story Plan 不预写钩子，不注入甜宠钩子规则；
         # outline / division / episode 注入关系填充钩子优先规则。
         parts.append(SWEET_ROMANCE_HOOK_RULES)
-    if "甜宠" in plan.story_types and (
-        _is_story_enrichment_step(step)
-        or _is_story_planning_step(step)
-        or _is_outline_batch_step(step)
-    ):
-        if _is_story_enrichment_step(step):
-            parts.append(
-                "# 甜宠多样性补充（Story Expansion）\n"
-                "若已注入 `retrieval/relationship_events.md`，优先用其改写「关系验证」类事件种子："
-                "覆盖排斥/注意→在意→动心→确认的多样互动；"
-                "早期阶段优先误判、假扮、命令式接触，禁止五阶段都写成挡险包扎/送热食；"
-                "**必须依照 `character_bible.md` 人设改写候选库内容**——只借互动类型与情感节拍，"
-                "人物、口吻、动机、能力与关系史一律换成当前角色；"
-                "不得照抄样本原句或保留样本中的主角1/异能/妻主/系统等原设定，"
-                "不得新增世界观未有人物/机制。"
-            )
-        else:
-            parts.append(
-                "# 甜宠多样性补充\n若已注入 `retrieval/relationship_events.md`，请把其中样本当作可改写素材池："
-                "优先选与当前感情阶段匹配、且本弧/本批未重复的互动类型；"
-                "早期弧优先误判换装、假扮、命令式触碰，禁止把样本改回挡险包扎/送热食/对视质问；"
-                "**必须依照 `character_bible.md` 人设改写**，只保留互动类型与情感节拍，"
-                "换成当前角色的口吻、动机与关系边界；"
-                "不得照抄原句，不得改变既定主线结果。"
-            )
+    if "甜宠" in plan.story_types and _is_story_enrichment_step(step):
+        parts.append(
+            "# 甜宠多样性补充（Story Expansion）\n"
+            "若已注入 `retrieval/relationship_events.md`，优先用其改写「关系验证」类事件种子："
+            "覆盖排斥/注意→在意→动心→确认的多样互动；"
+            "早期阶段优先误判、假扮、命令式接触，禁止五阶段都写成挡险包扎/送热食；"
+            "**必须依照 `character_bible.md` 人设落地**——"
+            "人物、口吻、动机、能力与关系史换成当前角色；"
+            "动作/台词符合人设与本事件处境即可沿用，不必为了不像样本而硬改；"
+            "不得保留样本中的主角1/异能/妻主/系统等原设定，"
+            "不得新增世界观未有人物/机制。\n"
+            "## 关系验证因果硬线（优先于“写得够甜”）\n"
+            "1. `主动选择` 必须由本事件的 `阻碍` 直接逼出：先处理眼前危机/对质，"
+            "再顺势暴露在意；禁止解围后突然跳切无关吃醋戏。\n"
+            "2. 吃醋对象与质问内容必须能在本事件字段内找到来源"
+            "（徽章、纸条、学长注解、交易条件等须先出现在阻碍/锚点/目标里）；"
+            "禁止凭空写“身上有气味”“手里多出一把钥匙”。\n"
+            "3. 同一句 `主动选择` 内不得自相矛盾（如刚写制服混混又写“并未动手打人”）；"
+            "不得把两场戏硬拼进一句（课堂膝抵 + 断电反扣质问应拆清时间线，或只保留一场）。\n"
+            "4. 亲密强度必须对齐本事件感情阶段与 `扩写边界`："
+            "注意/在意禁止惩罚性深吻与所有权宣誓；确认阶段才允许以危机转折的吻收口，"
+            "且须先回应“为何推开我/为何独行”的阻碍，不能只演给情敌看。"
+        )
+    elif "甜宠" in plan.story_types and _is_outline_batch_step(step):
+        parts.append(
+            "# 甜宠多样性补充\n若已注入 `retrieval/relationship_events.md`，请把其中样本当作可改写素材池："
+            "优先选与当前感情阶段匹配、且本弧/本批未重复的互动类型；"
+            "早期弧优先误判换装、假扮、命令式触碰，禁止把样本改回挡险包扎/送热食/对视质问；"
+            "**必须依照 `character_bible.md` 人设落地**，换成当前角色的口吻、动机与关系边界；"
+            "动作/台词符合人设即可沿用，不必为了不像样本而硬改；"
+            "不得保留样本原世界的无关设定，不得改变既定主线结果。\n"
+            "## 吃醋触发与三种反应（Story Plan / Outline 强制）\n"
+            "吃醋前必须先写可见触发：第三者的肢体接触（抓臂/碰手/拍肩/俯身近贴等），"
+            "或可拍的错位误会；禁止只因问路、对坐、远看、口头道谢就挡人/拉走/宣示主权。\n"
+            "反应三选一并在弧内错开："
+            "①当场上去截断；②不当场、事后马上算账；③不当场、多起积压后一次爆发点名旧账。"
+            "高压亲密（壁咚/扣腕立约）优先挂在②③，且触发清单必须写清。"
+        )
     parts.append(SHORT_DRAMA_SOCIAL_RULES)# 除了连续性记忆，每个prompt都要有人际社会的prompt
     if (
         _is_character_enrichment_step(step)
@@ -4877,7 +4647,7 @@ def _build_creative_system_instructions(plan: Plan, step: PlanStep) -> str:
             + DRAMA_QUALITY_RULES
         )
         parts.append(_storyline_phase_rules(has_apprenticeship))
-        parts.append("# 场次去同质\n" + SCENE_VARIETY_RULES)
+        parts.append("# 场次去同质\n" + _scene_variety_rules_for_step(step))
     elif _is_outline_batch_step(step):
         parts.append("# 场次去同质\n" + SCENE_VARIETY_RULES)
     return "\n\n".join(parts)
@@ -6282,11 +6052,6 @@ def _outline_batch_fidelity_checks(
         issues.append(f"批次大纲 E{start}-E{end} 偏离用户指定阶段内容")
     return issues
 
-def _char_ngrams(text: str, n: int = 4) -> set[str]:
-    if len(text) < n:
-        return {text} if text else set()
-    return {text[i:i + n] for i in range(len(text) - n + 1)}
-
 def _texts_share_story_terms(left: str, right: str) -> bool:
     tokens = set(re.findall(r"[\u4e00-\u9fff]{2,6}|[A-Za-z0-9_]{3,}", left))
     tokens -= _PLOT_STOPWORDS
@@ -6430,19 +6195,18 @@ class MainOrchestrator:
             self._log(f"Knowledge QA 完成：知识包 {len(context)} 字")
 
     def _preinject_relationship_events(self, plan: Plan, step: PlanStep) -> dict[str, str]:
-        """Inject sweet-romance event RAG for Expansion / Story Plan / Outline."""
+        """Inject sweet-romance event RAG for Expansion / Outline（Story Plan 不再注入）。"""
         if "甜宠" not in plan.story_types:
             return {}
         if not (
             _is_story_enrichment_step(step)
-            or _is_story_planning_step(step)
             or _is_outline_batch_step(step)
         ):
             return {}
 
         context_text = ""
-        if _is_story_enrichment_step(step) or _is_story_planning_step(step):
-            # Expansion / Story Plan：用 bible 解析感情阶段；planning 按阶段分桶各抽 N 条。
+        if _is_story_enrichment_step(step):
+            # Expansion：用 bible 解析感情阶段。
             # character_bible 读全文，避免感情阶段推进表被 12k 截断漏掉确认/深情。
             parts: list[str] = []
             char_path = os.path.join(self.agent_workspace_dir, "character_bible.md")
@@ -6702,13 +6466,17 @@ class MainOrchestrator:
         subtask = self._resolve_worker_subtask(step, agent_index)
         skill_block = ""
         if plan.skill_contents and _uses_story_skill(step):
-            skill_paths = "、".join(f"`skills/{name}`" for name in plan.skill_files)
-            story_types_label = "、".join(plan.story_types)
-            header = f"\n## 故事类型 Skill：{story_types_label}\n- {skill_paths} 的**题材机制、因果链、能力边界、保真规则**必须执行。\n"
-            if _is_story_enrichment_step(step) or _is_character_enrichment_step(step) or _is_story_planning_step(step):
-                skill_block = header + "- 世界观只提供大方向的锚点，本步骤负责在自己的职责范围内细化；世界扩展负责规则与组织压力，人物扩展负责个人线，故事扩展负责事件候选，Story Plan 负责安排全剧的剧情线。\n- 不得因世界观未写具体数字，就在忠实边界中声明「后续禁止写具体数额」。\n- 仍不得新增世界观未出现的人物、核心机制或关键道具；不得照搬 skill 中的 `<events>`、JSON 或“只生成一条故事线”等输出要求。\n"
-            else:
-                skill_block = header + "- 优先级：当前步骤的目标、输入事实、集数边界和输出格式 > 类型 skill 中自带的任务/输出壳。\n- 不得照搬 skill 中的 `<events>`、JSON 或“只生成一条故事线”等输出要求；它们仅属于 skill 原任务模板。\n- skill 不能成为新增设定的依据；只有世界观/输入大纲已经出现的角色、能力、道具和事实才可写入。\n"
+            skill_entries = _plan_story_skill_entries(plan)
+            if _is_story_planning_step(step):
+                skill_entries = [e for e in skill_entries if "甜宠" not in e[0]]
+            if skill_entries:
+                skill_paths = "、".join(f"`skills/{name}`" for _, name, _, _ in skill_entries)
+                story_types_label = "、".join(t for t, _, _, _ in skill_entries)
+                header = f"\n## 故事类型 Skill：{story_types_label}\n- {skill_paths} 的**题材机制、因果链、能力边界、保真规则**必须执行。\n"
+                if _is_story_enrichment_step(step) or _is_character_enrichment_step(step) or _is_story_planning_step(step):
+                    skill_block = header + "- 世界观只提供大方向的锚点，本步骤负责在自己的职责范围内细化；世界扩展负责规则与组织压力，人物扩展负责个人线，故事扩展负责事件候选，Story Plan 负责安排全剧的剧情线。\n- 不得因世界观未写具体数字，就在忠实边界中声明「后续禁止写具体数额」。\n- 仍不得新增世界观未出现的人物、核心机制或关键道具；不得照搬 skill 中的 `<events>`、JSON 或“只生成一条故事线”等输出要求。\n"
+                else:
+                    skill_block = header + "- 优先级：当前步骤的目标、输入事实、集数边界和输出格式 > 类型 skill 中自带的任务/输出壳。\n- 不得照搬 skill 中的 `<events>`、JSON 或“只生成一条故事线”等输出要求；它们仅属于 skill 原任务模板。\n- skill 不能成为新增设定的依据；只有世界观/输入大纲已经出现的角色、能力、道具和事实才可写入。\n"
 
         episode_block = ""
         has_apprenticeship = _plan_has_apprenticeship(plan)
@@ -6915,6 +6683,18 @@ class MainOrchestrator:
                             parts.append(f"### {filename}\n{f.read()}")
                     except OSError:
                         pass
+            # 甜宠关系事件候选库：创意 Judge（场次/事件去重）写重写方向时优先引用
+            rag_path = os.path.join(
+                self.agent_workspace_dir, "retrieval_relationship_events.md"
+            )
+            if os.path.isfile(rag_path):
+                try:
+                    with open(rag_path, encoding="utf-8") as f:
+                        parts.append(
+                            f"### retrieval_relationship_events.md\n{f.read()}"
+                        )
+                except OSError:
+                    pass
             if plan.knowledge_context:
                 parts.append(f"### Knowledge Retriever 产出\n{plan.knowledge_context}")
         elif _is_character_enrichment_step(step):
@@ -7007,388 +6787,18 @@ class MainOrchestrator:
                     f"### {self.worldview_file}（角色/设定校验）\n{worldview[:8000]}"
                 )
         if plan.skill_contents and _uses_story_skill(step) and not _is_episode_step(step):
-            parts.append(
-                f"### 故事类型 skill：{'、'.join(plan.story_types)}\n"
-                f"来源：{'、'.join(plan.skill_files)}\n"
-                "仅验收题材机制、因果链、能力边界和保真规则；忽略 skill 自带任务及输出格式。\n"
-                f"{_plan_combined_skill_content(plan)}"
-            )
+            skill_body = _plan_combined_skill_content(plan, step)
+            if skill_body.strip():
+                skill_entries = _plan_story_skill_entries(plan)
+                if _is_story_planning_step(step):
+                    skill_entries = [e for e in skill_entries if "甜宠" not in e[0]]
+                parts.append(
+                    f"### 故事类型 skill：{'、'.join(t for t, _, _, _ in skill_entries)}\n"
+                    f"来源：{'、'.join(name for _, name, _, _ in skill_entries)}\n"
+                    "仅验收题材机制、因果链、能力边界和保真规则；忽略 skill 自带任务及输出格式。\n"
+                    f"{skill_body}"
+                )
         return "\n\n".join(parts)
-
-    def _judge_single_arc(
-        self,
-        plan: Plan,
-        step: PlanStep,
-        arc_block: str,
-        start: int,
-        end: int,
-        prior_context: str,
-        source_context: str,
-        prior_issues: list[str] | None = None,
-        arc_contract: str = "",
-    ) -> list[str]:
-        """对单个十集弧调用三个 Judge，返回未通过原因列表（空=通过）。
-
-        prior_issues: 上一轮 Judge 给出的未通过原因；若本轮是重试后的复核，
-        其中逻辑 Judge 要求的改动将作为忠实度豁免注入规则，防止两个 Judge 打架。
-        """
-        base_rules = _fidelity_rules_for_judge(
-            step,
-            story_types=plan.story_types,
-            has_apprenticeship=_plan_has_apprenticeship(plan),
-            episode_count=self.episode_count,
-        )
-        arc_step = PlanStep(
-            id=step.id,
-            name=f"{step.name}｜E{start}-E{end} 分段复核",
-            description=f"仅复核 Story Plan 中 E{start}-E{end} 故事弧。",
-            success_criteria=(
-                f"仅检查 E{start}-E{end} 这一弧：有且仅有一条唯一主线、核心事件串行推进（一事结束再写下一件）、"
-                "人物目标与行动逻辑成立，并符合人情社会质感；不要求覆盖其他弧。"
-            ),
-            agent_count=step.agent_count,
-            model=step.model,
-            step_type=step.step_type,
-            subtasks=step.subtasks[:],
-        )
-        segment_prior = (
-            f"{prior_context}\n\n"
-            f"### 分段复核边界\n当前仅验收 E{start}-E{end} 这一弧。"
-        ).strip()
-        segment_rules = (
-            f"{base_rules}\n"
-            f"【分段复核边界】只检查 E{start}-E{end} 故事弧，"
-            "不得因其他弧未完成而判该弧失败。\n"
-            f"【禁止跨弧追溯】E{start}-E{end} 只负责自身弧段的剧情。"
-            "若上游弧（更早的十集弧）有未收干净的人物线或事件，"
-            "不得要求本弧补写或重复上游剧情；本弧只需在进入状态用一句话交代上弧结果，"
-            "然后推进本弧自己的主线。上游遗留问题不构成本弧的失败原因。"
-        )
-
-        if arc_contract:
-            segment_rules += (
-                f"\n【本弧分层合同】\n{arc_contract}\n"
-                "本弧只能揭开台账「揭开＝」声明的那一层底牌，「保留＝」列出的模糊点到本弧结束仍须没有答案。"
-                "多揭一层判失败并点名应挪到台账哪一行；但不得因为本弧没有揭开台账分配给其它弧的底牌而判失败。"
-                "若本弧的结算是边界表该行或台账直接规定的，须点名「该行需改成哪种半张结果」，"
-                "不要只要求本弧节点自行违背边界表。"
-            )
-
-        # 如果上一轮有逻辑 Judge 的改动要求，注入为忠实度豁免
-        if prior_issues:
-            logic_issues = [
-                iss for iss in prior_issues
-                if "逻辑 Judge" in iss or "人情社会 Judge" in iss
-                or "场次套路去重 Judge" in iss
-                or "信息释放与长线结构 Judge" in iss
-            ]
-            if logic_issues:
-                exemption = (
-                    "\n【逻辑改动豁免】以下改动是上一轮逻辑 Judge、人情社会 Judge、场次套路去重 Judge "
-                    "或信息释放与长线结构 Judge 明确要求的，"
-                    "产出已按要求修改。忠实度 Judge 不得因这些改动与 story_expansion 原文不一致而判失败，"
-                    "因为这些改动是为了修复逻辑或人情社会问题而做出的合理改编：\n"
-                    + "\n".join(logic_issues)
-                )
-                segment_rules += exemption
-
-        base_result = self.judge.evaluate(
-            arc_step, arc_block,
-            prior_context=segment_prior,
-            source_context=source_context,
-            fidelity_rules=segment_rules,
-        )
-        social_result = self.creative_dimension_judges["social_texture"].evaluate(
-            arc_step, arc_block, source_context=source_context,
-        )
-        logic_result = self.creative_dimension_judges["plan_coherence"].evaluate(
-            arc_step, arc_block, source_context=source_context,
-        )
-        variety_result = self.creative_dimension_judges["scene_variety"].evaluate(
-            arc_step, arc_block, source_context=source_context,
-        )
-        info_result = self.creative_dimension_judges["information_economy"].evaluate(
-            arc_step, arc_block, source_context=source_context,
-        )
-
-        issues: list[str] = []
-        if not bool(base_result.get("done")):
-            issues.append(
-                f"【总体/忠实度 Judge】{str(base_result.get('feedback') or '未通过').strip()}"
-            )
-        if not bool(social_result.get("done")):
-            issues.append(
-                f"【人情社会 Judge】{str(social_result.get('feedback') or '未通过').strip()}"
-            )
-        if not bool(logic_result.get("done")):
-            issues.append(
-                f"【Story Plan 逻辑 Judge】{str(logic_result.get('feedback') or '未通过').strip()}"
-            )
-        if not bool(variety_result.get("done")):
-            issues.append(
-                f"【场次套路去重 Judge】{str(variety_result.get('feedback') or '未通过').strip()}"
-            )
-        if not bool(info_result.get("done")):
-            issues.append(
-                f"【信息释放与长线结构 Judge】{str(info_result.get('feedback') or '未通过').strip()}"
-            )
-        return issues
-
-    def _regenerate_single_arc(
-        self,
-        plan: Plan,
-        step: PlanStep,
-        full_text: str,
-        start: int,
-        end: int,
-        issues: list[str],
-        prior_context: str,
-    ) -> str:
-        """调用 SubAgent 仅重写 E{start}-E{end} 弧，返回新的完整 story_plan 文本。"""
-        old_block = _extract_story_arc_block(full_text, start, end)
-        if not old_block:
-            return full_text
-
-        feedback_block = "\n".join([
-            f"## 仅重写 E{start}-E{end} 故事弧",
-            "",
-            "以下是当前 E{}-E{} 的完整原文：".format(start, end),
-            old_block,
-            "",
-            "未通过原因：",
-            *issues,
-            "",
-            f"请仅输出 E{start}-E{end} 故事弧的完整重写内容（以 `## E{start}-E{end} 故事弧` 标题开头），"
-            "保持与其他弧的衔接（进入状态承接上弧结尾、边界事件为下弧铺路）。"
-            "不要输出其他弧的内容。直接输出 Markdown 正文，不要调用工具。",
-            "",
-            "【严禁重复上游剧情】你只能写 E{}-E{} 弧段自身的新剧情。".format(start, end),
-            "上游弧（如 E{}-E{} 及更早）中已经发生并完结的事件，".format(
-                max(1, start - (end - start + 1)), max(0, start - 1)
-            )
-        ])
-
-        arc_agent = SubAgent(
-            agent_id=f"{step.id}_arc_{start}_{end}_{uuid.uuid4().hex[:6]}",
-            role_hint=f"Story Plan E{start}-E{end} 弧段重写",
-            model=self._resolve_step_model(step),
-            tool_root=self.tool_root,
-            write_root=self.agent_workspace_dir,
-            blocked_paths=[self.plan_store_dir],
-            max_tool_calls=5,
-            require_write_file=False,
-            required_write_path="__arc_rewrite_inline__",
-            artifact_kind="story_planning",
-            expected_episode_range=(start, end),
-            temperature=_worker_temperature_for_step(step),
-            system_instructions=_build_creative_system_instructions(plan, step),
-        )
-
-        preinject = _preinject_files_for_worker(step, 0, 1, plan.source_files)
-        preinject.update(_preinject_story_skill(plan, step))
-        preinject.update(_preinject_story_context(plan, step, self.agent_workspace_dir))
-        for path, content in preinject.items():
-            arc_agent._file_cache[path] = content
-
-        task_prompt = self._build_worker_prompt(plan, step, 0, 1, is_retry=False)
-        combined_prompt = f"{task_prompt}\n\n{feedback_block}"
-
-        new_arc_text = arc_agent.run(
-            combined_prompt,
-            prior_output=f"以下是当前完整 story_plan（仅供参考衔接上下文，你只需重写 E{start}-E{end}）：\n\n{full_text}",
-            feedback="",
-        )
-
-        if not new_arc_text.strip():
-            logger.info("[ArcRewrite] E%s-E%s SubAgent 返回空文本，跳过替换", start, end)
-            return full_text
-
-        new_block = _extract_story_arc_block(new_arc_text, start, end)
-        if not new_block:
-            cleaned = new_arc_text.strip()
-            if re.search(rf"E{start}\s*[-–—]\s*E{end}", cleaned):
-                new_block = cleaned
-            else:
-                logger.info(
-                    "[ArcRewrite] E%s-E%s 无法从 SubAgent 输出中提取弧段（输出前200字=%s），跳过替换",
-                    start, end, repr(new_arc_text[:200]),
-                )
-                return full_text
-
-        if old_block and new_block:
-            reject = _arc_rewrite_block_is_safe(new_block, start, end)
-            if reject:
-                logger.info(
-                    "[ArcRewrite] E%s-E%s 拒绝替换：%s（new前120=%s）",
-                    start, end, reject, repr(new_block[:120]),
-                )
-                return full_text
-            min_acceptable = max(len(old_block) * 3 // 10, 80)
-            if len(new_block) < min_acceptable:
-                logger.info(
-                    "[ArcRewrite] E%s-E%s 新弧段过短 (%d chars < 下限 %d)，疑似截断，放弃替换",
-                    start, end, len(new_block), min_acceptable,
-                )
-                return full_text
-            # 新弧过长且超过旧弧 3 倍，多为整篇回灌
-            if len(new_block) > max(len(old_block) * 3, 12000):
-                logger.info(
-                    "[ArcRewrite] E%s-E%s 拒绝替换：新弧过长 (%d > 3x old %d)",
-                    start, end, len(new_block), len(old_block),
-                )
-                return full_text
-            replaced = full_text.replace(old_block, new_block, 1)
-            if replaced != full_text:
-                replaced = _keep_first_story_plan_document(replaced)
-                logger.info(
-                    "[ArcRewrite] E%s-E%s 替换成功 (old=%d chars → new=%d chars)",
-                    start, end, len(old_block), len(new_block),
-                )
-                return replaced
-            else:
-                logger.info(
-                    "[ArcRewrite] E%s-E%s replace 未生效（old_block 在 full_text 中不匹配，old前100=%s）",
-                    start, end, repr(old_block[:100]),
-                )
-
-        return full_text
-
-    def _story_planner_segment_retry_loop(
-        self,
-        plan: Plan,
-        step: PlanStep,
-        full_text: str,
-        *,
-        prior_context: str,
-        source_context: str,
-        already_passed: set[tuple[int, int]] | None = None,
-    ) -> tuple[str, str, set[tuple[int, int]]]:
-        """Story Plan 逐弧复核 + 独立重试循环。
-
-        返回 (可能已修改的 full_text, 剩余失败反馈 or "", 累计已通过的弧段)。
-        `already_passed` 里的弧段不再复核也不再重写，避免通过的弧被反复推倒。
-        """
-        passed_arcs: set[tuple[int, int]] = set(already_passed or ())
-        if not _is_story_planning_step(step):
-            return full_text, "", passed_arcs
-        if not full_text.strip():
-            return full_text, "", passed_arcs
-
-        # Judge 上下文可能带外壳或叠多份全文；分段重写前清洗为唯一一版
-        full_text = _keep_first_story_plan_document(full_text)
-
-        ranges = _story_plan_arc_ranges_loose(full_text)
-        if not ranges:
-            coverage = _story_plan_coverage_issues(full_text, self.episode_count)
-            feedback = (
-                "【Story Planner 分段复核】"
-                + ("；".join(coverage) if coverage else "Story Plan 未写出任何十集故事弧标题。")
-            )
-            return full_text, feedback, passed_arcs
-
-        current_text = full_text
-        final_failed: list[str] = []
-
-        ledger_issues = _story_plan_ledger_issues(current_text, self.episode_count)
-        for issue in ledger_issues:
-            self._log(f"  Story Plan 底牌分层：{issue}")
-
-        for start, end in ranges:
-            if (start, end) in passed_arcs:
-                self._log(f"  Story Plan 分段 E{start}-E{end}：此前已通过，保留原文不再复核")
-                continue
-
-            arc_block = _extract_story_arc_block(current_text, start, end)
-            if not arc_block:
-                continue
-
-            issues = self._judge_single_arc(
-                plan, step, arc_block, start, end,
-                prior_context, source_context,
-                arc_contract=_story_plan_arc_contract(current_text, start, end),
-            )
-
-            if not issues:
-                self._log(f"  Story Plan 分段 E{start}-E{end}：通过")
-                passed_arcs.add((start, end))
-                continue
-
-            self._log(
-                f"  Story Plan 分段 E{start}-E{end}：未通过 "
-                f"({len(issues)} 项)"
-            )
-            for issue in issues:
-                self._log(f"    {issue}")
-
-            passed = False
-            for retry in range(1, STORY_PLAN_ARC_RETRY_MAX + 1):
-                self._log(
-                    f"  Story Plan E{start}-E{end} 弧段重试 "
-                    f"{retry}/{STORY_PLAN_ARC_RETRY_MAX}"
-                )
-                prev_issues = issues[:]  # 保留上一轮 issues 用于豁免
-                current_text = self._regenerate_single_arc(
-                    plan, step, current_text, start, end,
-                    issues, prior_context,
-                )
-
-                arc_block = _extract_story_arc_block(current_text, start, end)
-                if not arc_block:
-                    self._log(
-                        f"    E{start}-E{end} 重写后未能提取弧段，跳过"
-                    )
-                    break
-
-                issues = self._judge_single_arc(
-                    plan, step, arc_block, start, end,
-                    prior_context, source_context,
-                    prior_issues=prev_issues,
-                    arc_contract=_story_plan_arc_contract(current_text, start, end),
-                )
-                if not issues:
-                    self._log(
-                        f"    E{start}-E{end} 弧段重试 {retry} 通过"
-                    )
-                    passed = True
-                    passed_arcs.add((start, end))
-                    break
-                else:
-                    self._log(
-                        f"    E{start}-E{end} 弧段重试 {retry} 仍未通过 "
-                        f"({len(issues)} 项)"
-                    )
-                    for issue in issues:
-                        self._log(f"      {issue}")
-
-            if not passed:
-                self._log(
-                    f"  Story Plan E{start}-E{end} 弧段 "
-                    f"{STORY_PLAN_ARC_RETRY_MAX} 次重试后仍未通过，保留最后一版继续"
-                )
-                final_failed.append(
-                    f"E{start}-E{end}：" + "；".join(issues)
-                )
-
-        final_failed.extend(_story_plan_ledger_issues(current_text, self.episode_count))
-
-        coverage_issues = _story_plan_coverage_issues(current_text, self.episode_count)
-        for issue in coverage_issues:
-            self._log(f"  Story Plan 覆盖率失败：{issue}")
-            final_failed.append(issue)
-            # 缺弧不是「已通过」；清掉可能误记的通过标记（通常不会有缺弧却在 passed 里）
-            for pair in _expected_story_plan_arcs(self.episode_count):
-                if pair not in _story_plan_arc_ranges(current_text):
-                    passed_arcs.discard(pair)
-
-        feedback = ""
-        if final_failed:
-            feedback = (
-                "【Story Planner 分段复核】以下问题在独立重试后仍未完全通过：\n"
-                + "\n".join(final_failed)
-            )
-        return current_text, feedback, passed_arcs
-
-
 
     def _execute_step(self, plan: Plan) -> bool:
         step = plan.current_step
@@ -7404,18 +6814,19 @@ class MainOrchestrator:
         retry_episodes: list[int] | None = None
         last_judge_output = ""
         best_division: dict[str, Any] | None = None
-        # story_plan 跨轮累计已通过的弧段，重试时这些弧不再复核也不再重写
-        story_plan_passed_arcs: set[tuple[int, int]] = set()
-        for attempt in range(self.max_retries + 1):
+        # Story Plan：整篇 Judge 最多 STORY_PLAN_JUDGE_ROUNDS 轮（含初稿）；其它步骤沿用 max_retries
+        max_attempts = (
+            STORY_PLAN_JUDGE_ROUNDS
+            if _is_story_planning_step(step)
+            else self.max_retries + 1
+        )
+        retry_budget = max_attempts - 1
+        for attempt in range(max_attempts):
             if attempt > 0:
                 step.retry_count = attempt
-                if _is_story_planning_step(step):
-                    self._log(
-                        f"步骤 {step.id} 第 {attempt} 次重试"
-                        f"（保留已通过弧段，仅重跑未通过弧）"
-                    )
-                else:
-                    self._log(f"步骤 {step.id} 第 {attempt} 次重试（一次性覆盖重写，不回灌旧稿）")
+                self._log(
+                    f"步骤 {step.id} 第 {attempt} 次重试（一次性覆盖重写，不回灌旧稿）"
+                )
 
             is_retry = attempt > 0
 
@@ -7430,58 +6841,16 @@ class MainOrchestrator:
                     rel = _worker_artifact_rel_path(step, idx, len(agents))
                     if not rel:
                         continue
-                    if _is_story_planning_step(step):
-                        # 逐弧重写只原地替换未通过的弧，整篇产物必须留着当底稿
-                        continue
                     base = os.path.basename(rel.replace("\\", "/"))
                     for key in list(agent._file_cache):
                         if os.path.basename(str(key).replace("\\", "/")) == base:
                             agent._file_cache.pop(key, None)
                     # 整篇重试：只清缓存与本轮写入标记，落盘文件保留，由后续 mode=w 直接覆盖
-                    # （避免先删再建；_written_file_paths 已清空，不会因「旧稿完整」拒写或误走 mode=a 叠稿）
 
-            reused_story_plan = ""
-            force_story_plan_full_rewrite = False
-            if is_retry and _is_story_planning_step(step):
-                rel_existing = _default_output_path_for_step(step)
-                if rel_existing:
-                    reused_story_plan = _read_artifact_content(self.tool_root, rel_existing)
-                coverage_on_disk = (
-                    _story_plan_coverage_issues(reused_story_plan, self.episode_count)
-                    if reused_story_plan.strip()
-                    else []
-                )
-                if coverage_on_disk:
-                    # 缺弧无法靠「只重写已有弧」补齐，必须整篇重写（文件不删，后续 mode=w 覆盖）
-                    force_story_plan_full_rewrite = True
-                    story_plan_passed_arcs.clear()
-                    reused_story_plan = ""
-                    if rel_existing:
-                        base = os.path.basename(rel_existing.replace("\\", "/"))
-                        for agent in agents:
-                            for key in list(agent._file_cache):
-                                if os.path.basename(str(key).replace("\\", "/")) == base:
-                                    agent._file_cache.pop(key, None)
-                        self._log(
-                            f"  Story Plan 缺弧，将覆盖写入强制整篇重写: {rel_existing}"
-                        )
-                    for issue in coverage_on_disk:
-                        self._log(f"  {issue}")
-
-            if reused_story_plan.strip() and not force_story_plan_full_rewrite:
-                # 不重跑 worker、不整篇重写：拿现有 story_plan 当底稿再走逐弧循环
-                output = reused_story_plan
-                self._log("  沿用现有 story_plan 作为底稿，仅对未通过弧段重跑")
-            else:
-                if force_story_plan_full_rewrite:
-                    self._log(
-                        f"  Story Plan 未覆盖到 E{self.episode_count}，"
-                        "本轮改为整篇重写以补齐缺失弧段"
-                    )
-                output = self._run_workers( # 执行agent函数
-                    plan, step, feedback=feedback, agents=agents, is_retry=is_retry,
-                    retry_episodes=retry_episodes if is_retry else None,
-                )
+            output = self._run_workers( # 执行agent函数
+                plan, step, feedback=feedback, agents=agents, is_retry=is_retry,
+                retry_episodes=retry_episodes if is_retry else None,
+            )
 
             saved = _ensure_step_artifacts(
                 self.agent_workspace_dir, self.tool_root, step, output,
@@ -7496,121 +6865,89 @@ class MainOrchestrator:
             prior_ctx = _build_judge_prior_context(plan, step)
             source_ctx = self._build_judge_source_context(plan, step)
             judge_output = _build_judge_output(output, self.agent_workspace_dir, step)
+            if _is_story_planning_step(step):
+                cleaned = _keep_first_story_plan_document(judge_output)
+                if cleaned != judge_output:
+                    judge_output = cleaned
+                    output = cleaned
+                    step.result = output
+                    rel = _default_output_path_for_step(step)
+                    if rel:
+                        on_disk = _read_artifact_content(self.tool_root, rel)
+                        if (
+                            _keep_first_story_plan_document(on_disk) != cleaned
+                            or on_disk.strip() != cleaned.strip()
+                        ):
+                            toolkit = WorkerToolkit(
+                                self.tool_root, write_root=self.agent_workspace_dir
+                            )
+                            _force_write_artifact(
+                                toolkit, rel, cleaned,
+                                min_bytes=80, tool_root=self.tool_root,
+                                bypass_preserve=True,
+                            )
+                            self._log("  已将清洗后的 story_plan 回写落盘")
+                    self.store.save_step_output(plan.plan_id, step.id, output)
+                    self.store.save(plan)
             artifact_unchanged = bool(
                 is_retry and last_judge_output and judge_output == last_judge_output
             )
             if judge_output != output:
                 self._log("  已将落盘文件并入 Judge 验收上下文")
 
-            # ── Story Planning 步骤：只做逐弧分段复核，不做全局/创意维度 Judge ──
-            story_plan_stalled = False
-            if _is_story_planning_step(step):
-                text_before_arcs = _keep_first_story_plan_document(judge_output)
-                updated_text, segment_feedback, story_plan_passed_arcs = (
-                    self._story_planner_segment_retry_loop(
-                        plan,
+            # 整篇全局 Judge + 创意维度
+            fidelity_issues = _programmatic_fidelity_check(
+                judge_output, step, plan.source_files, self.worldview_file,
+                workspace_dir=self.agent_workspace_dir,
+                user_constraints=plan.input_content,
+            )
+
+            verdict = self.judge.evaluate(
+                step,
+                judge_output,
+                prior_context=prior_ctx,
+                source_context=source_ctx,
+                fidelity_rules=_fidelity_rules_for_judge(
+                    step,
+                    story_types=plan.story_types,
+                    has_apprenticeship=_plan_has_apprenticeship(plan),
+                    episode_count=self.episode_count,
+                ),
+            )
+            self._log(
+                f"  总体/忠实度 Judge："
+                f"{'通过' if verdict.get('done') else '未通过'} "
+                f"(score={verdict.get('score', '?')})"
+            )
+            self._log(
+                f"  总体/忠实度 Judge feedback："
+                f"{str(verdict.get('feedback') or '（无）').strip()}"
+            )
+            creative_specs = _creative_review_specs_for_step(step)
+            if creative_specs:
+                creative_verdicts: list[
+                    tuple[CreativeReviewSpec, dict[str, Any]]
+                ] = []
+                for spec in creative_specs:
+                    creative_result = self.creative_dimension_judges[spec.key].evaluate(
                         step,
                         judge_output,
-                        prior_context=prior_ctx,
                         source_context=source_ctx,
-                        already_passed=story_plan_passed_arcs,
                     )
-                )
-                cleaned_updated = _keep_first_story_plan_document(updated_text)
-                # 沿用底稿时整篇文本天然不变，改判「本轮逐弧循环有没有真的改动内容」
-                story_plan_stalled = bool(
-                    is_retry
-                    and segment_feedback
-                    and cleaned_updated == text_before_arcs
-                )
-                judge_output = cleaned_updated
-                output = cleaned_updated
-                step.result = output
-                rel = _default_output_path_for_step(step)
-                if rel:
-                    on_disk = _read_artifact_content(self.tool_root, rel)
-                    if (
-                        _keep_first_story_plan_document(on_disk) != cleaned_updated
-                        or on_disk.strip() != cleaned_updated.strip()
-                    ):
-                        toolkit = WorkerToolkit(
-                            self.tool_root, write_root=self.agent_workspace_dir
-                        )
-                        _force_write_artifact(
-                            toolkit, rel, cleaned_updated,
-                            min_bytes=80, tool_root=self.tool_root,
-                            bypass_preserve=True,
-                        )
-                        self._log("  已将清洗/逐弧修复后的 story_plan 回写落盘")
-                self.store.save_step_output(plan.plan_id, step.id, output)
-                self.store.save(plan)
-                if segment_feedback:
-                    verdict = {
-                        "done": False, "score": 0,
-                        "feedback": segment_feedback,
-                    }
+                    creative_verdicts.append((spec, creative_result))
                     self._log(
-                        "  Story Planner 分段复核：部分弧段重试后仍未通过"
+                        f"  {spec.title}："
+                        f"{'通过' if creative_result.get('done') else '未通过'} "
+                        f"(score={creative_result.get('score', '?')})"
                     )
-                else:
-                    verdict = {"done": True, "score": 100, "feedback": ""}
-                    self._log("  Story Planner 分段复核：全部弧段通过")
-                fidelity_issues: list[str] = []
-                creative_specs: list[CreativeReviewSpec] = []
-            else:
-                # ── 非 Story Planning 步骤：正常全局 Judge + 创意维度 ──
-                fidelity_issues = _programmatic_fidelity_check(
-                    judge_output, step, plan.source_files, self.worldview_file,
-                    workspace_dir=self.agent_workspace_dir,
-                    user_constraints=plan.input_content,
-                )
-
-                verdict = self.judge.evaluate(
-                    step,
-                    judge_output,
-                    prior_context=prior_ctx,
-                    source_context=source_ctx,
-                    fidelity_rules=_fidelity_rules_for_judge(
-                        step,
-                        story_types=plan.story_types,
-                        has_apprenticeship=_plan_has_apprenticeship(plan),
-                        episode_count=self.episode_count,
-                    ),
-                )
-                self._log(
-                    f"  总体/忠实度 Judge："
-                    f"{'通过' if verdict.get('done') else '未通过'} "
-                    f"(score={verdict.get('score', '?')})"
-                )
-                self._log(
-                    f"  总体/忠实度 Judge feedback："
-                    f"{str(verdict.get('feedback') or '（无）').strip()}"
-                )
-                creative_specs = _creative_review_specs_for_step(step)
-                if creative_specs:
-                    creative_verdicts: list[
-                        tuple[CreativeReviewSpec, dict[str, Any]]
-                    ] = []
-                    for spec in creative_specs:
-                        creative_result = self.creative_dimension_judges[spec.key].evaluate(
-                            step,
-                            judge_output,
-                            source_context=source_ctx,
-                        )
-                        creative_verdicts.append((spec, creative_result))
-                        self._log(
-                            f"  {spec.title}："
-                            f"{'通过' if creative_result.get('done') else '未通过'} "
-                            f"(score={creative_result.get('score', '?')})"
-                        )
-                        self._log(
-                            f"  {spec.title} feedback："
-                            f"{str(creative_result.get('feedback') or '（无）').strip()}"
-                        ) 
-                    verdict = _merge_creative_judge_verdicts(
-                        verdict,
-                        creative_verdicts,
+                    self._log(
+                        f"  {spec.title} feedback："
+                        f"{str(creative_result.get('feedback') or '（无）').strip()}"
                     )
+                verdict = _merge_creative_judge_verdicts(
+                    verdict,
+                    creative_verdicts,
+                )
             if _is_episode_step(step) or _is_episode_division_step(step):
                 dimension_verdicts: list[tuple[EpisodeJudgeSpec, dict[str, Any]]] = []
                 selected_dimension_judges = [
@@ -7733,23 +7070,7 @@ class MainOrchestrator:
             if sources:
                 self._log(f"  重试反馈仅含未通过维度：{'、'.join(sources)}")
             step.judge_feedback = feedback
-            if _is_story_planning_step(step):
-                if story_plan_stalled:
-                    coverage_still = _story_plan_coverage_issues(
-                        judge_output, self.episode_count
-                    )
-                    if coverage_still:
-                        self._log(
-                            "  覆盖率仍未达标，不因无改动而停重试；下一轮继续整篇补齐缺失弧"
-                        )
-                    else:
-                        self._log(
-                            "  未通过弧段本轮未产生任何改动，停止重试并保留当前 story_plan"
-                        )
-                        last_judge_output = judge_output
-                        break
-                retry_episodes = retry_eps
-            elif artifact_unchanged:
+            if artifact_unchanged:
                 retry_episodes = []
                 self._log(
                     "  本轮落盘产物无实质变化；下一轮禁用点修，改为整篇重写"
@@ -7771,7 +7092,7 @@ class MainOrchestrator:
             if final_coverage:
                 step.status = StepStatus.FAILED.value
                 step.judge_feedback = (
-                    f"超过最大重试次数（初稿 + {self.max_retries} 次）后 "
+                    f"超过最大重试次数（初稿 + {retry_budget} 次）后 "
                     f"Story Plan 仍未覆盖 E1-E{self.episode_count}：\n"
                     + "\n".join(final_coverage)
                 )
@@ -7796,7 +7117,7 @@ class MainOrchestrator:
             step.result = str(best_division["output"])
             self.store.save_step_output(plan.plan_id, step.id, step.result)
             force_note = (
-                f"超过最大重试次数（初稿 + {self.max_retries} 次）仍未通过验收，"
+                f"超过最大重试次数（初稿 + {retry_budget} 次）仍未通过验收，"
                 f"已保留得分最高的划分稿（score={best_division['score']}，"
                 f"attempt={best_division['attempt']}）并强制继续后续步骤。"
             )
@@ -7810,7 +7131,7 @@ class MainOrchestrator:
             )
         else:
             force_note = (
-                f"超过最大重试次数（初稿 + {self.max_retries} 次）仍未通过验收，"
+                f"超过最大重试次数（初稿 + {retry_budget} 次）仍未通过验收，"
                 "已保留最终稿并强制继续后续步骤。"
             )
             step.judge_feedback = (
@@ -8009,7 +7330,7 @@ def main() -> None:
 if __name__ == "__main__":
     main()
 
-# cd /data/flux/zhangruizhi/MiroThinker/agentx
+# cd /data/flux/zhangruizhi/agentx_v3_publish
 # python -u agent.py -t "基于世界观.txt文件生成60集大纲" --story-type 甜宠 --skill-dir /data/flux/zhangruizhi/MiroThinker/skill -o final_output.txt > nohup.txt 2>&1
 
 # python -u agent.py --resume 00bf4ffea35f --skill-dir /data/flux/zhangruizhi/MiroThinker/skill --max-tool-calls 40 -o final_output.txt > nohup.txt 2>&1

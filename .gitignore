@@ -6,5 +6,6 @@ log/
 *_workspace_*/
 plan_store/
 nohup.txt
+*_SKILL.md
 final_output.txt
 *.env
