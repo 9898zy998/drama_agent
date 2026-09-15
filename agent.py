@@ -18,7 +18,8 @@ from prompt_loader import load_prompt, render_prompt
 
 FRAMEWORK2_ROOT = os.path.dirname(os.path.abspath(__file__))
 PLAN_STORE_DIR = os.path.join(FRAMEWORK2_ROOT, "plan_store")
-AGENT_WORKSPACE_DIR = os.path.join(FRAMEWORK2_ROOT, "agent_workspace")
+DEFAULT_AGENT_WORKSPACE_NAME = "agent_workspace2"
+AGENT_WORKSPACE_DIR = os.path.join(FRAMEWORK2_ROOT, DEFAULT_AGENT_WORKSPACE_NAME)
 DEFAULT_WORLDVIEW_FILE = "世界观.txt"
 DEFAULT_HOOK_SKILL_FILE = "hook_SKILL.md"
 DEFAULT_REVERSAL_SKILL_FILE = "reversal_SKILL.md"
@@ -35,18 +36,12 @@ DEFAULT_EPISODE_COUNT = 60
 WORLD_ENRICHMENT_TEMPERATURE = 0.1
 DEFAULT_WORKER_TEMPERATURE = 0.1
 EPISODES_PER_BATCH = 10
-OUTLINE_WORDS_MIN = 2000
 EPISODE_BODY_SENTENCES_MIN = 4
 EPISODE_BODY_SENTENCES_MAX = 7
 EPISODE_ATOMIC_BEATS_MIN = 3
 EPISODE_STATE_CHANGES_MIN = 2
-# 批次大纲的素材供给量：段落数与事件节拍数按集数标定，供 division 每集切 2 段。
-OUTLINE_PARA_MIN = EPISODES_PER_BATCH * 2
-OUTLINE_BEATS_MIN = EPISODES_PER_BATCH * EPISODE_ATOMIC_BEATS_MIN
-# 单段超过此长度基本等于把一个事件铺陈拉长，而不是写出新事件。
-OUTLINE_PARA_CHARS_MAX = 200
 DEFAULT_OUTLINE_MODEL = "gemini-3.7-flash"
-DEFAULT_DIVISION_MODEL = "claude-sonnet-5-lw"
+DEFAULT_DIVISION_MODEL = "deepseek-v4-flash"
 DEFAULT_EPISODE_MODEL = "claude-4.6-opus-qiniu"
 DEFAULT_STORY_PLAN_MODEL = "gemini-3.7-flash"#"gemini-3-flash-preview"#
 DEFAULT_KNOWLEDGE_RETRIEVER_MODEL = "gemini-3.7-flash"#"gemini-3-flash-preview"#
@@ -177,12 +172,7 @@ def _story_plan_rules(has_apprenticeship: bool) -> str:
 
 EPISODE_WRITE_RULES = load_prompt("stages/08_episode_writing.md")
 
-BATCH_OUTLINE_RULES_BASE = render_prompt(
-    "stages/05_batch_outline.md",
-    OUTLINE_WORDS_MIN=OUTLINE_WORDS_MIN,
-    OUTLINE_PARA_MIN=OUTLINE_PARA_MIN,
-    OUTLINE_BEATS_MIN=OUTLINE_BEATS_MIN,
-)
+BATCH_OUTLINE_RULES_BASE = load_prompt("stages/05_batch_outline.md")
 
 BATCH_OUTLINE_RULES_APPRENTICESHIP = load_prompt("stages/05_batch_outline_apprenticeship.md")
 
@@ -366,6 +356,82 @@ class RelationshipEventRetriever:
         return re.findall("|".join(cls.STAGE_NAMES), text or "")
 
     @classmethod
+    def _parse_side_stage_sequences(cls, line: str) -> list[list[str]]:
+        """解析「甲对乙：排斥 → 注意；乙对甲：排斥 → 注意」为两侧阶段序列。"""
+        if not line:
+            return []
+        cleaned = re.sub(r"\*+", "", line)
+        cleaned = re.split(r"[（(]", cleaned, maxsplit=1)[0]
+        sides: list[list[str]] = []
+        for segment in re.split(r"[；;]", cleaned):
+            segment = segment.strip()
+            if not segment:
+                continue
+            after = segment
+            if "：" in segment or ":" in segment:
+                after = re.split(r"[：:]", segment, maxsplit=1)[-1]
+            stages = cls._stages_in_order(after) or cls._stages_in_order(segment)
+            if stages:
+                sides.append(stages)
+        return sides
+
+    @classmethod
+    def _pairs_from_side_sequences(cls, sides: list[list[str]]) -> list[tuple[str, str]]:
+        """由两侧阶段序列生成检索用阶段对（起止 + 同序 + 交叉）。"""
+        if not sides:
+            return []
+        if len(sides) == 1:
+            seq = sides[0]
+            out: list[tuple[str, str]] = [(seq[0], seq[0])]
+            if seq[-1] != seq[0]:
+                out.append((seq[-1], seq[-1]))
+            return out
+        a, b = sides[0], sides[1]
+        pairs: list[tuple[str, str]] = []
+
+        def _add(pair: tuple[str, str]) -> None:
+            if pair not in pairs:
+                pairs.append(pair)
+
+        _add((a[0], b[0]))
+        _add((a[-1], b[-1]))
+        for i in range(min(len(a), len(b))):
+            _add((a[i], b[i]))
+        if (a[0], b[0]) != (a[-1], b[-1]):
+            _add((a[0], b[-1]))
+            _add((a[-1], b[0]))
+        return pairs
+
+    @classmethod
+    def slice_relationship_arcs_for_range(
+        cls, text: str, start: int, end: int
+    ) -> str:
+        """从 character_bible 感情阶段推进表切出与本批集数有交集的弧段（仅供检索，不注入 worker）。"""
+        if not text or start > end:
+            return ""
+        # ### 弧度一（第1—10集）：…  或 （第31-40集）
+        heading_re = re.compile(
+            r"^###\s+\S[^\n]*?[（(]\s*第?\s*(\d+)\s*[-–—~～到至]\s*(\d+)\s*集?\s*[）)][^\n]*$",
+            re.M,
+        )
+        matches = list(heading_re.finditer(text))
+        if not matches:
+            return ""
+        blocks: list[str] = []
+        for i, m in enumerate(matches):
+            arc_start, arc_end = int(m.group(1)), int(m.group(2))
+            if arc_end < start or arc_start > end:
+                continue
+            block_end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+            # 若后续是 ## 大节，截断到大节前，避免吞掉无关章节
+            rest = text[m.end() : block_end]
+            next_h2 = re.search(r"^##(?!#)\s+\S+", rest, re.M)
+            if next_h2:
+                block_end = m.end() + next_h2.start()
+            blocks.append(text[m.start() : block_end].strip())
+        return "\n\n".join(blocks).strip()
+
+    @classmethod
     def _extract_stages(cls, text: str) -> list[str]:
         """从 character_bible 弧表或 story_plan 标注提取出现过的感情阶段（去重、按阶段序）。"""
         if not text:
@@ -381,6 +447,7 @@ class RelationshipEventRetriever:
         for pattern in (
             r"(?:开始|结束)阶段[*\s]*[：:]\s*([^\n]+)",
             r"本段(?:开始|结束)时的感情阶段[*\s]*[：:]\s*([^\n]+)",
+            r"本段感情阶段[*\s]*[：:]\s*([^\n]+)",
         ):
             for m in re.finditer(pattern, text):
                 raw = m.group(1)
@@ -408,10 +475,11 @@ class RelationshipEventRetriever:
 
     @classmethod
     def _extract_stage_pairs(cls, text: str) -> list[tuple[str, str]]:
-        """从弧标注解析「A对B|B对A」阶段对，兼容 `**本段开始时的感情阶段**：` 的加粗写法。"""
+        """从弧标注解析「A对B|B对A」阶段对，兼容 bible「本段感情阶段」与开始/结束写法。"""
         if not text:
             return []
         pairs: list[tuple[str, str]] = []
+
         for m in re.finditer(r"本段(开始|结束)时的感情阶段[*\s]*[：:]\s*([^\n]+)", text):
             boundary, line = m.group(1), m.group(2)
             sides: list[str] = []
@@ -423,6 +491,14 @@ class RelationshipEventRetriever:
             if not sides:
                 continue
             pairs.append((sides[0], sides[1]) if len(sides) >= 2 else (sides[0], sides[0]))
+
+        # character_bible：* **本段感情阶段**：甲对乙：**动心 → 确认**；乙对甲：**动心 → 确认**。
+        for m in re.finditer(r"本段感情阶段[*\s]*[：:]\s*([^\n]+)", text):
+            for pair in cls._pairs_from_side_sequences(
+                cls._parse_side_stage_sequences(m.group(1))
+            ):
+                if pair not in pairs:
+                    pairs.append(pair)
 
         if not pairs:
             # 无弧标注时退到人物设定里的感情阶段表，按同阶段对取样。
@@ -477,6 +553,7 @@ class RelationshipEventRetriever:
         samples: list[dict[str, Any]],
         max_items: int,
         usage_hint: str = "",
+        source_label: str = "",
     ) -> str:
         if not samples:
             return "# 甜宠关系事件候选库（RAG）\n\n未检索到可用样本，按甜宠 Skill 正常生成。"
@@ -492,9 +569,15 @@ class RelationshipEventRetriever:
             "",
             f"- 检索阶段对（A对B|B对A）：{pair_label or '未指定（按甜宠主阶段混采）'}",
             f"- 命中关系对：{'、'.join(hit_keys)}",
-            "- 规则中的 A/B 是抽象角色指代，必须替换成本项目角色并按人设落地。",
-            "- 仅作素材参考：动作/台词符合当前人设与处境即可沿用；不得新增世界观未有人物/机制，不得改写既定主线结果。",
         ]
+        if source_label:
+            lines.append(f"- 阶段来源：{source_label}")
+        lines.extend(
+            [
+                "- 规则中的 A/B 是抽象角色指代，必须替换成本项目角色并按人设落地。",
+                "- 仅作素材参考：动作/台词符合当前人设与处境即可沿用；不得新增世界观未有人物/机制，不得改写既定主线结果。",
+            ]
+        )
         if usage_hint:
             lines.append(f"- 使用提示：{usage_hint}")
         lines.append("")
@@ -518,7 +601,7 @@ class RelationshipEventRetriever:
             )
         if step.step_type == "outline_batch":
             return (
-                5,
+                10,
                 "优先丰富本批互动描写，**必须按人设落地**；动作/台词符合人设即可沿用，"
                 "不要带进样本原世界的无关设定，不得改变 story_plan 既定走向与结果。",
             )
@@ -622,6 +705,8 @@ class RelationshipEventRetriever:
         step: "PlanStep",
         plan_id: str,
         context_text: str = "",
+        source_label: str = "",
+        keyword_text: str = "",
     ) -> str:
         self._ensure_loaded()
         if not self._pairs:
@@ -629,16 +714,21 @@ class RelationshipEventRetriever:
 
         rng = random.Random(f"{plan_id}:{step.id}:{step.step_type}")
         per_bucket_quota, usage_hint = self._quota_and_hint_for_step(step)
+        # outline：关键词可单独来自 story_plan（仅排序，不进 worker、不定阶段键）
+        kw_source = keyword_text if keyword_text else context_text
         keywords = (
-            self._extract_keywords(context_text)
+            self._extract_keywords(kw_source)
             if step.step_type == "outline_batch"
             else []
         )
 
         stage_pairs = self._extract_stage_pairs(context_text)
+        resolved_source = source_label
         if not stage_pairs:
             # 无阶段上下文时不要一上来灌确认/深情的床榻规则，避免早期规划被带跑。
             stage_pairs = list(self.DEFAULT_PAIRS_FULL)
+            if not resolved_source:
+                resolved_source = "默认阶段对（未解析到感情阶段）"
 
         tiers = self._candidate_tiers(stage_pairs)
         quota = per_bucket_quota
@@ -669,6 +759,7 @@ class RelationshipEventRetriever:
             samples=selected,
             max_items=quota,
             usage_hint=usage_hint,
+            source_label=resolved_source,
         )
 
 class StepStatus(str, Enum):
@@ -934,7 +1025,14 @@ class WorkerToolkit:
 
     def _resolve_path(self, path: str, *, for_write: bool = False) -> str:
         root = self.tool_root
-        if not path or path in (".", "./"):
+        norm = (path or "").replace("\\", "/").lstrip("./")
+        # 提示词/验收仍写 agent_workspace/，实际落到 write_root（如 agent_workspace2）。
+        if norm == "agent_workspace" or norm.startswith("agent_workspace/"):
+            rest = "" if norm == "agent_workspace" else norm[len("agent_workspace/") :]
+            candidate = os.path.realpath(
+                os.path.join(self.write_root, rest) if rest else self.write_root
+            )
+        elif not path or path in (".", "./"):
             candidate = root
         elif os.path.isabs(path):
             candidate = os.path.realpath(path)
@@ -1465,6 +1563,7 @@ def build_drama_plan(
         success_criteria=(
             f"产出 agent_workspace/story_plan.md，以十集故事弧覆盖 E1-E{episode_count}；"
             "每个节点为 1–3 句因果短句，明确每个十集边界事件与弧末未决后果；"
+            "第2个节点起须点明因上节点哪项结果才必须做这一步，副线引入后须推进或写明停放；"
             "禁止出现正文/反转/钩子三行字段；"
             "每个十集弧有且仅有一条唯一主线，核心事件须一事结束再写下一件，禁止同弧内多主线并行或未完结即切换；"
             "节点不得换皮复用同一破局手段；每弧至少 2 个节点把关键对抗压缩到公开高压场景；"
@@ -1495,11 +1594,10 @@ def build_drama_plan(
                 )
                 + "优先提高事件密度（每句须含新行动/信息/资源/阻碍/结果/目标）；"
                 "不拆逐集条目；以人物互动（含信息差/认知差：误判坏局面→翻出好结果）与下一步打算推进，"
-                f"禁空句与环境/细节描写注水；正文至少 {OUTLINE_WORDS_MIN} 字，无字数上限；"
-                f"须写满至少 {OUTLINE_PARA_MIN} 个自然段、至少 {OUTLINE_BEATS_MIN} 个独立事件节拍，"
-                "一段一件事（每段 120-200 字，含起因、当场动作或对话、落地结果）；"
-                "篇幅只靠增加互不相同的事件达标，禁止用动作分解、心理铺垫、背景交代、"
-                "他人表情反应把单个事件写长，也不得提前抢下一批剧情凑数。"
+                "禁空句与环境/细节描写注水；不设字数/段落数硬指标；"
+                "一段一件事（含起因、当场动作或对话、落地结果）；"
+                "禁止用动作分解、心理铺垫、背景交代、他人表情反应把单个事件写长，"
+                "也不得提前抢下一批剧情凑数。"
             ),
             success_criteria=(
                 f"产出 agent_workspace/outline_{label}.md，"
@@ -1509,9 +1607,8 @@ def build_drama_plan(
                     if start == 1
                     else ""
                 )
-                + f"正文至少 {OUTLINE_WORDS_MIN} 字（不足不合格），无字数上限；"
-                + f"自然段不少于 {OUTLINE_PARA_MIN} 段、独立事件节拍不少于 {OUTLINE_BEATS_MIN} 个，"
-                "一段一件事且单段不超过 200 字，无单个事件被拉长充数；"
+                + "不设字数/段落数硬指标；一段一件事，无空句注水；"
+                "相邻段落须写出因上一段结果才发生本段，允许补不改胜负的过程桥；"
                 "至少三分之一段落属于同场承载多线的复合场次，至少 2 场关键对抗落在公开高压场景；"
                 "无查账/走访连续成段、无「甲地→乙地→丙地」式频繁转场流水账；"
                 "切断点卡在结果兑现前一秒，无流程性事务预告；"
@@ -2133,7 +2230,7 @@ class SubAgent:
             label = f"E{expected[0]}-E{expected[1]}" if expected else "本批次"
             return (
                 f"【产物未完整】{label} Outline 疑似被截断，正文连续叙事段过少。"
-                f"请从断点续写，补齐到至少 {OUTLINE_PARA_MIN} 个自然段；"
+                "请从断点续写至内容完整；"
                 "每段都要有动作、回应、状态变化和段尾未决钩子。"
                 "不要用标题、列表或自查说明凑段落。"
             )
@@ -3161,7 +3258,7 @@ CREATIVE_REVIEW_SPECS: tuple[CreativeReviewSpec, ...] = (
             * 禁用精密仪器、科学原理讲解或管理学套话包装；
             * 禁用法律流程、报警、执法介入作为翻盘武器；
             * 禁用凭空出现的道具、证据或情报（必须写出可拍的获取动作）；
-            * 禁用悬浮信任标签（如：送糖果、送早餐、套路包扎、雨中送伞）。
+            * 禁用悬浮信任标签（如：送糖果、送早餐、雨中送伞）；挡险后包扎/护理不在禁用范围。
 
             ### 三、 甜宠候选库重写规范（仅当含 `retrieval_relationship_events.md` 时生效）
             若感情/关系互动类发生同构失败，反馈的重写方向必须：
@@ -3219,6 +3316,7 @@ CREATIVE_REVIEW_SPECS: tuple[CreativeReviewSpec, ...] = (
             "只检查人物目标与行动是否合乎逻辑，不检查文笔、格式、题材口味、表文自洽。"
             "须先检查每十集弧是否有且仅有一条唯一主线，且核心事件串行推进（上一节点冲突落定后下一节点才启动）；"
             "同弧内多主线并行、双危机同时高潮或前事未结即切换目标，必须判失败。"
+            "相邻节点必须能指出因上节点哪项结果才必须启动下一步；只并列场面，或副线引入后无停放原因即消失，必须判失败。"
             "必须按十集弧提取内容，再对每弧中实际行动的有名人物做「目标→行动→逻辑」三步："
             "1. 对照 character_bible 的外部目标/内在需要/行为底线，结合本弧处境，先写清该人物本弧想得到或阻止什么；"
             "禁止用行动倒推一个漂亮目标。"
@@ -3259,17 +3357,20 @@ CREATIVE_REVIEW_SPECS: tuple[CreativeReviewSpec, ...] = (
             "完成一次阶段性的初步夺权（拿回一个位置、一笔资源或一次话语权），"
             "让观众看到主角有反击能力；把焦点顺势推向更深层的身份疑云或组织暗线，答案保持模糊。"
             "缺任一项须扣分并写清补法。\n"
-            "2. 前期禁止结算（硬线）：**只对落在前期集数内的节点适用**——"
+            "2. 前期禁止结算：**只对落在前期集数内的节点适用**——"
             "跨前期边界的弧（如 60 集剧的 E11–E20）只审 E11–E12 段的节点，"
-            "不得把该弧后半段（已属中期）的结算当作前期结算判失败。前期出现下列任何一项必须判失败——"
-            "把烂账/旧案查清结案；拿到能一击定胜负的铁证；"
-            "彻底击垮核心反派（入狱、破产、身死、公开身败名裂）；"
+            "不得把该弧后半段（已属中期）的结算当作前期结算判失败。\n"
+            "先区分该案/线索是否属于**长线伏笔**（贯穿多弧、支撑全剧压迫感的核心谜题："
+            "主角隐藏身份、最终幕后主使、全剧级黑幕盘口、伪装型黑手的真实身份等）。\n"
+            "若不是长线伏笔——本批/本弧内的阶段性旧案、局部烂账、马前卒对手、可当场结的小案子——"
+            "**允许查清结案、拿到铁证并定罪收场**，这属于「阶段性初步夺权」，不得判失败。\n"
             "逼供出幕后主使的真实身份或最终目的；"
-            "让长线伪装型黑手在尚未被主角起疑前，以身体特征或私人物证自曝身份"
-            "前期只允许组织/案件级半张线索，不得把铁证落到某个尚未被怀疑的伪装者身上。"
+            "让长线伪装型黑手在尚未被主角起疑前，以身体特征或私人物证自曝身份。"
+            "长线伏笔前期只允许组织/案件级半张线索，不得把铁证落到某个尚未被怀疑的伪装者身上。"
             "修订方向一律改成「只拿到半张」：查到一半发现更大盘口、证据不完整或当场被销毁、"
             "击垮的是替身/马前卒、供出的是上一级而非最终主使；"
-            "伪装者自曝类改为案件级线索或删掉该破绽。\n"
+            "伪装者自曝类改为案件级线索或删掉该破绽。"
+            "feedback 必须先写明「为何认定该项属长线伏笔」；若无法证明，不得按本条判失败。\n"
             "3. 底牌分层与去重：核心秘密（谁是谁、谁在骗谁、终极目的）须分层释放，"
             "每个十集弧最多消耗一层；同一层秘密在两个弧段各揭一次判失败。"
             "本弧若一次抛出两层以上底牌，判失败并指出应推迟到哪个弧。\n"
@@ -3611,7 +3712,7 @@ EPISODE_JUDGE_SPECS: tuple[EpisodeJudgeSpec, ...] = (
             "下一集首动作须先回应对方；优先第4类关系变化，其次第9类走向反转、带关系后果的第1类震惊。"
             "纯外部危机与对抗（第2类、切断点无 CP 关系筹码）十集最多 2 集且不得连续；"
             "纯调查/纯反派独角戏/纯物证悬疑/纯董事会打脸而无关系未决，必须判失败。"
-            "禁止十集全是对视质问身份、递物被拒或包扎圆场。"
+            "禁止十集全是对视质问身份或递物被拒；挡险后包扎/护理不因此判失败。"
             "纯气氛、心跳、无动作切断仍判失败。\n"
             "7. 危险源去同质：统计本批十集集尾切断所依赖的压迫来源。"
             "同一类外部危险（车辆冲撞、脚步声逼近、刀刺过来、火灾、坠落、枪口）在本批超过 2 集使用，"
@@ -3715,9 +3816,6 @@ EPISODE_JUDGE_SPECS: tuple[EpisodeJudgeSpec, ...] = (
             "男主只是护送、挡险、开车、执行命令，没有关系筹码变化，不算同框互动。"
             "本批十集最多允许 1 集例外（留给反派或配角视角）；超出即判失败，"
             "并逐一列出缺同框的集号与该集主线现场可以插入的两人博弈动作。"
-            "互动必须挂在该集主线事件的同一场景里，**不得**建议另加独立的约会、闲聊或糖水片段；"
-            "强度须对齐当前感情阶段，排斥/注意期只能写误判、假扮、命令式触碰、惩罚性亲密并用"
-            "交易或警告收住，不得因为要求每集都有互动就提前写成恋人式宠溺。\n"
             "6. 阶段适配：划分阶段（无【正文】字段的划分表）以叙事正文为证据；"
             "修订建议只能在集中段补已出场人物之间的主动试探与博弈互动，"
             "不得改变 outline 既定走向与事件结果。\n"
@@ -4173,7 +4271,8 @@ def _fidelity_rules_for_judge(
             "2. 每个十集弧须写明主线、连续因果、阶段终点、边界事件和下一集内容；"
             "每弧有且仅有一条唯一主线，全弧因果链须服务同一核心任务/危机，禁止同弧内另开第二条抢戏独立主线。Story Plan 必须以十集弧标题完整覆盖 E1 到本剧总集数；缺任一十集弧（例如只写了 E1-E10）必须判失败，禁止以残缺计划进入 Outline。\n"
             "3. 同弧内核心事件须串行推进：上一节点冲突已有明确结果、状态落定后，下一节点才能启动；"
-            "禁止 A 事未了结就并行推进 B 事、双危机同时高潮、或中途切换主线目标而前事悬空。\n"
+            "禁止 A 事未了结就并行推进 B 事、双危机同时高潮、或中途切换主线目标而前事悬空。"
+            "第2个节点起须写清因上节点哪项结果才必须做这一步；副线引入后须继续推进或当场写明停放。\n"
             "4. 若源文件指定分阶段集数边界，须逐段建立单一主线；后续阶段只能伏笔，不得提前形成独立场次或与当前线交叉推进。\n"
             "5. 世界观人物、关系、核心机制须保持一致；Story Plan 应把世界观中的模糊表述（金额、流程、阶段节点等）合理细化，"
             "不得因源文件未写具体数字就在忠实边界中禁止后续写金额。\n"
@@ -4197,7 +4296,8 @@ def _fidelity_rules_for_judge(
             "暴露路径优先用人际动机完成：恩怨诬告、内奸/线人告密、利益冲突者主动构陷、被盯梢者反咬一口。"
             "禁止用「不慎遗落刻名袖扣/证件/带名字文件/定制饰品」等巧合掉证，把调查行为硬接到具名身份；出现此类写法必须判失败并要求改写。"
             "\n9c. 节点写法：每个宏观节点须为 1–3 句因果短句（动作→回应→局面变化）；"
-            "武力挡险后包扎/送热食、对视质问身份再用职业圆场、同一类会议同一类文件打脸，复用必须判失败。"
+            "对视质问身份再用职业圆场、同一类会议同一类文件打脸，复用必须判失败；"
+            "挡险后包扎/护理不因「套路清单」判失败。"
             "\n10. 禁止出现力学、几何、受力夹角、科学方法、SOP、精密仪器等原理讲解；"
             "也禁止「凭借xxx眼光/商业观察力，建立xxx方案/标准化流程」等管理学包装；"
             "纠错须日常化、通俗化，只写可拍的日常动作与可见道具。"
@@ -4237,16 +4337,13 @@ def _fidelity_rules_for_judge(
             "须逐项比对 plan 分配给本批的关键事件、动机、人物选择与结果，漏掉任一关键项即判失败。"
             "不得另起炉灶改走向，不得交叉穿插，也不得提前写掉后续故事线的剧情。\n"
             "2. 主要角色人设、关系、冲突须与已加载的上游设定和全剧计划一致；若已写入的文件与回复内容不一致，以文件内容为准。\n"
-            f"3. 正文至少 {OUTLINE_WORDS_MIN} 字：中文字符不足 {OUTLINE_WORDS_MIN} 必须判失败，并要求补写有效事件而非注水。"
-            "无字数上限，不得因写得更长而判失败。"
+            "3. 不设字数、段落数、单段字数硬指标：不得因字数多少、自然段多少或单段长短判失败。"
             "优先检查事件密度与叙事逻辑：出现「思考计划/关系升温/做准备/更加信任/气氛紧张」等无具体行动结果的空句必须判失败；"
             "靠环境描写、细节描写、比喻、气味光影、心理独白注水而无推进，也必须判失败。\n"
-            f"3a. 素材供给量（硬指标）：正文自然段少于 {OUTLINE_PARA_MIN} 段，"
-            f"或独立事件节拍少于 {OUTLINE_BEATS_MIN} 个，必须判失败。"
-            "须逐段核对「一段一件事」：若某段通篇只在铺陈同一个事件的过程（连续分解动作、动作前后的心理铺垫与决心、"
+            "3a. 「一段一件事」：若某段通篇只在铺陈同一个事件的过程（连续分解动作、动作前后的心理铺垫与决心、"
             "背景来历往事交代、他人表情与气氛渲染、同一件事换个说法再讲一遍），而没有推进出新的事件，"
-            "该段必须点名判失败，并要求改写成新的事件，而不是仅仅删字。单段明显超过 200 字却只承载一个事件，同样判失败。"
-            "反过来，把一步到位的桥段拆成多个各自带结果的来回（试探被拒→换条件→亮筹码→当场敲定），"
+            "可点名要求改写成新事件；但不得仅因单段超过某字数阈值判失败。"
+            "把一步到位的桥段拆成多个各自带结果的来回（试探被拒→换条件→亮筹码→当场敲定），"
             "或先推进一步再发现是误会退回纠正，都算多个有效节拍，不得判失败。"
             "为凑量提前写掉本批之后才该发生的主线、阶段目标或关键人物首登，必须判失败。\n"
             "4. 出现“没有/并未/不去做A，而是/改做B”这类对照式叙述（先写不做的行动再写实际行动），也必须判失败，应直接写实际发生的行动B。"
@@ -4257,7 +4354,8 @@ def _fidelity_rules_for_judge(
             "7. 关键推进须有人物互动（问答/拒绝/对峙/示范）；禁止以默默劳动蒙太奇作为段落主体。\n"
             "8. 必须检查时间顺序、因果、知情边界、行动权限与人物回应。相邻场次重复同一功能且没有"
             "新增信息或状态变化，必须判失败；请求合作后没有明确口头答复，角色却直接行动，"
-            "再以冷哼、沉默或“默许”补许可，也必须判失败。\n"
+            "再以冷哼、沉默或“默许”补许可，也必须判失败。"
+            "相邻段落须能看出因上一段结果才发生本段；允许补不改胜负的过程桥，不得因补桥判加戏失败；写不出所以则判失败。\n"
             "9. 知情边界必须可追溯：角色不得无来源地知道私密纹设计/身份秘密；"
             "反派/对手知道主角秘密、锁定主角调查身份、具名围堵/警告主角，或女主叫出反派名字、当众揭穿马甲等，正文须写出可见获取路径。须承接 story_plan 已规划的暴露路径，若 plan 未写路径则判失败并要求回改 plan。"
             "暴露路径优先恩怨诬告、内奸告密、利益构陷等人际动机；"
@@ -4292,8 +4390,7 @@ def _fidelity_rules_for_judge(
             "纯路人式硬塞必须判失败。\n"
             "20. 以可拍常识与因果自洽为准纠错：即使某写法能在 story_plan 找到对应句，"
             "只要违反 17–19 或人物动机断裂，仍须判失败并要求大纲改成合理写法"
-            "（可同时注明 plan 对应句也需回改）；不得以「plan 如此」放行。"
-        )
+            "（可同时注明 plan 对应句也需回改）；不得以「plan 如此」放行。\n")
         if has_apprenticeship:
             rules += (
                 "\n21. 无源依据时，淋雨站一夜、装晕、饿晕、自伤换取拜师/准入必须判失败；"
@@ -4302,13 +4399,13 @@ def _fidelity_rules_for_judge(
             )
         else:
             rules += (
-                "\n21. 源世界观未出现「拜师」时，本批不得新写拜师学艺或工序教学主线。"
+                "\n22. 源世界观未出现「拜师」时，本批不得新写拜师学艺或工序教学主线。"
             )
         if mask_rule:
             rules += (
-                "\n22. 若本批边界事件含身份怀疑/当面质问：只能写到怀疑与追问，不得正式揭露身份；"
+                "\n23. 若本批边界事件含身份怀疑/当面质问：只能写到怀疑与追问，不得正式揭露身份；"
                 "质问必须由可拍见的物证触发（工程源文件、带水印成片、内部文件权限、网络资料等）。"
-                "\n23. 下一批若需圆谎，必须从质问同一场景直接承接，并用有既有事实支撑的具体谎言暂时骗过怀疑者。"
+                "\n24. 下一批若需圆谎，必须从质问同一场景直接承接，并用有既有事实支撑的具体谎言暂时骗过怀疑者。"
             )
             rules += mask_rule
         ep_range = _parse_episode_range_from_text(_step_text(step))
@@ -5865,13 +5962,13 @@ def _artifact_integrity_checks(
                     )
         if _is_outline_batch_step(step):
             expected = _parse_episode_range_from_text(_step_text(step))
+            # 仅作截断完整性下限，不是质量验收的字数/段落硬指标。
             target = min(8, expected[1] - expected[0] + 1) if expected else 8
             actual = _outline_narrative_paragraph_count(content)
             if actual < target:
                 issues.append(
-                    f"{rel} 只有 {actual} 个有效连续叙事段，疑似截断（完整性下限 {target} 段，"
-                    f"质量要求见批次大纲的 {OUTLINE_PARA_MIN} 段指标）；"
-                    "每段须包含动作、回应、状态变化和段尾未决钩子"
+                    f"{rel} 只有 {actual} 个有效连续叙事段，疑似截断（完整性下限 {target} 段）；"
+                    "请从断点续写至内容完整"
                 )
         elif _is_story_planning_step(step):
             expected = _parse_episode_range_from_text(_step_text(step))
@@ -6000,53 +6097,17 @@ def _story_plan_slice_for_range(story_plan: str, start: int, end: int) -> str:
         parts.append("## 本批相关工序规划\n\n" + "\n\n".join(process_chunks))
     return "\n\n".join(parts).strip()
 
-def _outline_body_paragraphs(text: str) -> list[str]:
-    """提取批次大纲的正文叙事段，跳过标题、感情阶段标注等列表行与字段行。"""
-    paras: list[str] = []
-    for line in text.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith(("#", "*", "-", "【", ">", "|", "```")):
-            continue
-        if _count_cjk_chars(stripped) < 20:
-            continue
-        paras.append(stripped)
-    return paras
-
-
 def _outline_batch_fidelity_checks(
     output: str,
     step: PlanStep,
     user_constraints: str = "",
 ) -> list[str]:
-    """批次大纲内容边界检查；马甲边界交给 Judge 语义验收，不做易误判的正则硬卡。"""
+    """批次大纲内容边界检查；不卡字数/段落数；马甲边界交给 Judge 语义验收。"""
     ep_range = _parse_episode_range_from_text(_step_text(step))
     if not ep_range:
         return ["批次大纲步骤缺少集数范围"]
     start, end = ep_range
     issues: list[str] = []
-    chars = _count_cjk_chars(output)
-    if chars < OUTLINE_WORDS_MIN:
-        issues.append(
-            f"批次大纲 E{start}-E{end} 仅 {chars} 字，须至少 {OUTLINE_WORDS_MIN} 字；"
-            "请补写有效事件（行动/信息/资源/阻碍/结果），禁止注水凑字"
-        )
-    paras = _outline_body_paragraphs(output)
-    if len(paras) < OUTLINE_PARA_MIN:
-        issues.append(
-            f"批次大纲 E{start}-E{end} 仅 {len(paras)} 个正文自然段，须至少 {OUTLINE_PARA_MIN} 段；"
-            "请按「一段一件事」补写互不相同的事件，不要把已有事件写得更长"
-        )
-    long_paras = [
-        idx for idx, para in enumerate(paras, 1)
-        if _count_cjk_chars(para) > OUTLINE_PARA_CHARS_MAX
-    ]
-    if long_paras:
-        shown = "、".join(str(i) for i in long_paras[:8])
-        issues.append(
-            f"批次大纲 E{start}-E{end} 第 {shown} 段超过 {OUTLINE_PARA_CHARS_MAX} 字，"
-            "属于把单个事件铺陈拉长；请删去动作分解、心理铺垫、背景交代与表情气氛，"
-            "或拆成各自带结果的不同事件"
-        )
     contract = _phase_contract_for_range(user_constraints, ep_range)
     if contract and not _texts_share_story_terms(contract, output):
         issues.append(f"批次大纲 E{start}-E{end} 偏离用户指定阶段内容")
@@ -6111,6 +6172,7 @@ class MainOrchestrator:
         skill_dir: str = DEFAULT_SKILL_DIR,
         story_type: Any = None,
         knowledge_model: str = DEFAULT_KNOWLEDGE_RETRIEVER_MODEL,
+        workspace_dir: str | None = None,
         llm_call: LLMCall = code_lab,
     ):
         if episode_count < 1:
@@ -6120,7 +6182,7 @@ class MainOrchestrator:
         if max_tool_calls_per_agent < 1:
             raise ValueError("max_tool_calls_per_agent 必须大于 0")
         self.plan_store_dir = os.path.realpath(PLAN_STORE_DIR)
-        self.agent_workspace_dir = os.path.realpath(AGENT_WORKSPACE_DIR)
+        self.agent_workspace_dir = os.path.realpath(workspace_dir or AGENT_WORKSPACE_DIR)
         self.tool_root = os.path.realpath(FRAMEWORK2_ROOT)
         os.makedirs(self.plan_store_dir, exist_ok=True)
         os.makedirs(self.agent_workspace_dir, exist_ok=True)
@@ -6195,7 +6257,11 @@ class MainOrchestrator:
             self._log(f"Knowledge QA 完成：知识包 {len(context)} 字")
 
     def _preinject_relationship_events(self, plan: Plan, step: PlanStep) -> dict[str, str]:
-        """Inject sweet-romance event RAG for Expansion / Outline（Story Plan 不再注入）。"""
+        """Inject sweet-romance event RAG for Expansion / Outline（Story Plan 不再注入）。
+
+        Outline：后台从 character_bible 感情阶段表按本批集数切弧定检索键，
+        只把更新后的 retrieval_relationship_events 注入 worker（不注入 bible 正文）。
+        """
         if "甜宠" not in plan.story_types:
             return {}
         if not (
@@ -6205,6 +6271,8 @@ class MainOrchestrator:
             return {}
 
         context_text = ""
+        source_label = ""
+        keyword_text = ""
         if _is_story_enrichment_step(step):
             # Expansion：用 bible 解析感情阶段。
             # character_bible 读全文，避免感情阶段推进表被 12k 截断漏掉确认/深情。
@@ -6224,23 +6292,49 @@ class MainOrchestrator:
                 except OSError:
                     pass
             context_text = "\n".join(parts)
+            source_label = "character_bible 感情阶段推进表（全文）"
         elif _is_outline_batch_step(step):
             ep_range = _parse_episode_range_from_text(_step_text(step))
+            char_path = os.path.join(self.agent_workspace_dir, "character_bible.md")
+            if ep_range and os.path.isfile(char_path):
+                try:
+                    with open(char_path, encoding="utf-8") as f:
+                        bible = f.read()
+                    context_text = (
+                        self.relationship_event_retriever.slice_relationship_arcs_for_range(
+                            bible, ep_range[0], ep_range[1]
+                        )
+                    )
+                    if context_text:
+                        source_label = (
+                            f"character_bible 感情阶段推进表"
+                            f"（E{ep_range[0]}-E{ep_range[1]} 对应弧）"
+                        )
+                    else:
+                        self._log(
+                            f"outline 关系 RAG：character_bible 未切出 "
+                            f"E{ep_range[0]}-E{ep_range[1]} 感情弧，将用默认阶段对"
+                        )
+                except OSError:
+                    context_text = ""
+            # story_plan 切片仅作样本关键词加权，不定阶段键、不替代 bible。
             story_path = os.path.join(self.agent_workspace_dir, "story_plan.md")
             if ep_range and os.path.isfile(story_path):
                 try:
                     with open(story_path, encoding="utf-8") as f:
                         story_plan = f.read()
-                    context_text = _story_plan_slice_for_range(
+                    keyword_text = _story_plan_slice_for_range(
                         story_plan, ep_range[0], ep_range[1]
                     )
                 except OSError:
-                    context_text = ""
+                    keyword_text = ""
 
         rag_pack = self.relationship_event_retriever.retrieve_for_step(
             step=step,
             plan_id=plan.plan_id,
             context_text=context_text,
+            source_label=source_label,
+            keyword_text=keyword_text,
         )
         # 落盘便于对照：当前步骤注入了什么 RAG 素材。
         ep_range = _parse_episode_range_from_text(_step_text(step))
@@ -6249,7 +6343,7 @@ class MainOrchestrator:
         )
         disk_body = (
             f"<!-- step={step.step_type} id={step.id} range={range_label} "
-            f"plan={plan.plan_id} -->\n"
+            f"plan={plan.plan_id} source={source_label or 'default'} -->\n"
             f"{rag_pack.strip()}\n"
         )
         disk_path = os.path.join(
@@ -6262,6 +6356,7 @@ class MainOrchestrator:
             self._log(
                 f"甜宠关系事件 RAG 已注入 {step.step_type}："
                 f"{len(rag_pack)} 字，已写入 agent_workspace/retrieval_relationship_events.md"
+                + (f"（{source_label}）" if source_label else "")
             )
         except OSError as exc:
             self._log(
@@ -7141,8 +7236,6 @@ class MainOrchestrator:
         self._log(f"步骤 {step.id} {force_note}")
         return True
 
-
-
     def run(self, input_content: str, plan_id: str | None = None) -> Plan:
         if plan_id:
             plan = self.store.load(plan_id)
@@ -7250,43 +7343,22 @@ def main() -> None:
     parser.add_argument("--input-file", "-f", help="输入文件路径")
     parser.add_argument("--input-text", "-t", help="直接传入输入文本")
     parser.add_argument("--resume", "-r", help="从已有 plan_id 恢复执行")
-    parser.add_argument(
-        "--max-retries",
-        type=int,
-        default=5,
-        help="每步最大重试次数（不含初稿）",
-    )
+    parser.add_argument("--max-retries", type=int, default=5, help="每步最大重试次数（不含初稿）")
     parser.add_argument("--episode-count", type=int, default=DEFAULT_EPISODE_COUNT, help="总集数")
     parser.add_argument("--outline-model", default=DEFAULT_OUTLINE_MODEL, help="批次大纲模型")
     parser.add_argument("--division-model", default=DEFAULT_DIVISION_MODEL, help="逐集划分模型")
     parser.add_argument("--episode-model", default=DEFAULT_EPISODE_MODEL, help="逐集撰写模型")
     parser.add_argument("--story-plan-model", default=DEFAULT_STORY_PLAN_MODEL, help="全剧 Story Planner 模型")
-    parser.add_argument(
-        "--story-type",
-        nargs="+",
-        help=(
-            "指定一个或多个故事类型 skill（传入才会挂载），例如："
-            "--story-type 暴富 甜宠 打脸虐渣；不传则不使用类型 skill"
-        ),
-    )
-    parser.add_argument(
-        "--skill-dir",
-        default=DEFAULT_SKILL_DIR,
-        help=f"故事类型 skill 目录（默认：{DEFAULT_SKILL_DIR}）",
-    )
+    parser.add_argument( "--story-type", nargs="+", help=("指定一个或多个故事类型 skill（传入才会挂载），例如： --story-type 暴富 甜宠 打脸虐渣；不传则不使用类型 skill"))
+    parser.add_argument("--skill-dir", default=DEFAULT_SKILL_DIR, help=f"故事类型 skill 目录（默认：{DEFAULT_SKILL_DIR}）")
     parser.add_argument("--output", "-o", help="最终产出保存路径")
     parser.add_argument(
-        "--max-tool-calls",
-        type=int,
-        default=40,
-        help="每个子 Agent 单次执行的最大工具调用次数（默认 40）",
+        "--workspace",
+        default=DEFAULT_AGENT_WORKSPACE_NAME,
+        help=f"子 Agent 落盘目录（相对项目根或绝对路径，默认 {DEFAULT_AGENT_WORKSPACE_NAME}）",
     )
-    parser.add_argument(
-        "--log-level",
-        choices=("DEBUG", "INFO", "WARNING", "ERROR"),
-        default="INFO",
-        help="日志级别；日志不会打印提示词或源文件正文",
-    )
+    parser.add_argument("--max-tool-calls", type=int, default=40, help="每个子 Agent 单次执行的最大工具调用次数（默认 40）")
+    parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR"), default="INFO", help="日志级别；日志不会打印提示词或源文件正文")
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -7294,6 +7366,11 @@ def main() -> None:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
 
+    workspace_dir = (
+        args.workspace
+        if os.path.isabs(args.workspace)
+        else os.path.join(FRAMEWORK2_ROOT, args.workspace)
+    )
     orchestrator = MainOrchestrator(
         max_retries_per_step=args.max_retries,
         max_tool_calls_per_agent=args.max_tool_calls,
@@ -7304,6 +7381,7 @@ def main() -> None:
         story_plan_model=args.story_plan_model,
         skill_dir=args.skill_dir,
         story_type=args.story_type or "",
+        workspace_dir=workspace_dir,
     )
 
     if args.resume:
@@ -7331,9 +7409,9 @@ if __name__ == "__main__":
     main()
 
 # cd /data/flux/zhangruizhi/agentx_v3_publish
-# python -u agent.py -t "基于世界观.txt文件生成60集大纲" --story-type 甜宠 --skill-dir /data/flux/zhangruizhi/MiroThinker/skill -o final_output.txt > nohup.txt 2>&1
+# python -u agent.py -t "基于世界观.txt文件生成60集大纲" --story-type 甜宠 --skill-dir /data/flux/zhangruizhi/MiroThinker/skill --workspace agent_workspace2 -o final_output.txt > nohup.txt 2>&1
 
-# python -u agent.py --resume 00bf4ffea35f --skill-dir /data/flux/zhangruizhi/MiroThinker/skill --max-tool-calls 40 -o final_output.txt > nohup.txt 2>&1
+# python -u agent.py --resume 8d3d30f5d6cb --skill-dir /data/flux/zhangruizhi/MiroThinker/skill --max-tool-calls 40 -o final_output.txt > nohup.txt 2>&1
 # # 60 集
 # python agent.py -t "..." --episode-count 60
 
@@ -7342,3 +7420,10 @@ if __name__ == "__main__":
 #   --outline-model gpt-5.5 \
 #   --division-model gpt-5.5 \
 #   --episode-model claude-4.6-opus-qiniu
+
+
+# python -u agent.py -t "基于世界观.txt文件生成60集大纲" \
+#   --story-type 甜宠 \
+#   --skill-dir /data/flux/zhangruizhi/MiroThinker/skill \
+#   --workspace agent_workspace \
+#   -o final_output.txt > nohup1.txt 2>&1
