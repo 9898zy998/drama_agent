@@ -1,20 +1,22 @@
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
-import re
 
 
-PROMPT_ROOT = Path(__file__).resolve().parent / "prompts"
+PROMPT_ROOT = Path(__file__).resolve().parent / "prompt"
 
 
 @lru_cache(maxsize=None)
 def load_prompt(relative_path: str) -> str:
-    """读取一个独立 prompt 文件；进程重启后自动采用最新文本。"""
+    """读取 prompt 文件；进程重启后采用最新文本。"""
     path = (PROMPT_ROOT / relative_path).resolve()
     if PROMPT_ROOT.resolve() not in path.parents:
         raise ValueError(f"Prompt 路径越界: {relative_path}")
+    if not path.is_file():
+        raise FileNotFoundError(f"Prompt 不存在: {relative_path}")
     return path.read_text(encoding="utf-8")
 
 

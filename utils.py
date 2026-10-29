@@ -48,6 +48,7 @@ def _close_cache() -> None:
 atexit.register(_close_cache)
 
 
+# region cache
 def _cache_key(
     prompt: str,
     model: str,
@@ -69,7 +70,7 @@ def _cache_key(
         separators=(",", ":"),
     )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
-
+# endregion 
 
 def code_lab(
     prompt: str,
