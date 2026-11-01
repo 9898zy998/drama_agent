@@ -1,0 +1,112 @@
+{
+  "plan_id": "a941d7607943",
+  "input_content": "WA千金温凝在谢之屿护送下成功夺回公司大权，却不知谢之屿实为卧底，正借机调查她与毒品“深渊”的联系。谢之屿正分析着墙上针对温凝的调查线索，温凝找到谢之屿家并推开半掩的门。",
+  "steps": [
+    {
+      "id": 1,
+      "name": "世界观 QA 扩写（world_bible）",
+      "description": "读取世界观原文，做一次知识 QA 检索式扩写：保持开头与结局走向不变，扩展中间可能发生的事件与故事梗概；产出 agent_workspace/world_bible.md。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "world_enrichment",
+      "needs_judge": false,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/world_bible.md",
+      "judge_feedback": "",
+      "retry_count": 0
+    },
+    {
+      "id": 2,
+      "name": "人物设定（character_bible）",
+      "description": "基于 world_bible 故事梗概明确人设：性格、会做什么、不会做什么、男女主对对方感情所处阶段；产出 agent_workspace/character_bible.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "character_enrichment",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "in_progress",
+      "result": "",
+      "judge_feedback": "",
+      "retry_count": 0
+    },
+    {
+      "id": 3,
+      "name": "全剧 Story Plan（E1-E10）",
+      "description": "基于 world_bible 与 character_bible 生成 E1–E10 故事主线计划表；规划阶段边界、因果节点与感情推进；产出 agent_workspace/story_plan.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "story_planning",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "pending",
+      "result": "",
+      "judge_feedback": "",
+      "retry_count": 0
+    },
+    {
+      "id": 4,
+      "name": "感情库抽取（retrieve_emotion）",
+      "description": "根据 character_bible 中双方感情的起始/结束阶段，从感情规则库抽取对应阶段互动素材；产出 agent_workspace/retrieval_emotion.md。",
+      "agent_count": 1,
+      "model": "",
+      "step_type": "retrieve_emotion",
+      "needs_judge": false,
+      "subtasks": [],
+      "status": "pending",
+      "result": "",
+      "judge_feedback": "",
+      "retry_count": 0
+    },
+    {
+      "id": 5,
+      "name": "E1-E10 剧情大纲（outline）",
+      "description": "参考 world_bible、story_plan 与 retrieval_emotion，为 E1-E10 生成连续剧情大纲（约 1800–2000 字）；将感情库互动落地进连续因果链并扩展；产出 agent_workspace/outline_E1-E10.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "outline_batch",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "pending",
+      "result": "",
+      "judge_feedback": "",
+      "retry_count": 0
+    },
+    {
+      "id": 6,
+      "name": "E1-E10 逐集划分（division）",
+      "description": "参考 outline，并结合钩子库/反转库素材，划分 E1-E10 每集应有内容；产出 agent_workspace/division_E1-E10.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "deepseek-v4-flash",
+      "step_type": "episode_division",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "pending",
+      "result": "",
+      "judge_feedback": "",
+      "retry_count": 0
+    },
+    {
+      "id": 7,
+      "name": "E1-E10 分集撰写（episode）",
+      "description": "基于 story_plan / outline / division 完善 E1-E10：每集输出正文、反转、钩子、重点字段；产出 agent_workspace/episodes_E1-E10.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "claude-4.6-opus-qiniu",
+      "step_type": "episode_writing",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "pending",
+      "result": "",
+      "judge_feedback": "",
+      "retry_count": 0
+    }
+  ],
+  "current_step_index": 1,
+  "status": "running",
+  "episode_count": 10,
+  "source_files": {
+    "worldview": "/data/flux/zhangruizhi/agent_new/世界观.txt"
+  },
+  "created_at": 1790560907.3016617,
+  "updated_at": 1790560910.7458992
+}

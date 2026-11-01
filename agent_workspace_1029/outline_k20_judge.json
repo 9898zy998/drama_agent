@@ -1,0 +1,8 @@
+{
+  "done": true,
+  "score": 100,
+  "feedback": "逻辑验收通过。逐集连续因果严密，人物信息差控制合理，未提前泄露隐藏身份；身体伤情（温凝右肩中弹贯穿伤）前后承接连续，互动中明确规避伤处或交代伤口撕裂；每集均具备清晰明确的旧判断与现场可见事实的反转推进，互动类型丰富无重复展开，关键主线结局严格忠实源材料。",
+  "use_reversal": true,
+  "char_count": 3490,
+  "output": "/data/flux/zhangruizhi/agent_new/agent_workspace/outline_E1-E10_k20.md"
+}

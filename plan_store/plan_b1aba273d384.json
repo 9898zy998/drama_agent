@@ -1,0 +1,112 @@
+{
+  "plan_id": "b1aba273d384",
+  "input_content": "# 炽爱危局 第1-10集\n\n温父病危，温凝在M国遭何芝追杀，谢之屿为查挚友之死与毒品“深渊”的线索出手救下她。谢之屿护送温凝突破重围回国，温凝在董事会揭露何芝烂账夺下代理董事长之位。温凝循线找到谢之屿住处，推门目睹了以自己为核心的线索墙。\n",
+  "steps": [
+    {
+      "id": 1,
+      "name": "世界观 QA 扩写（world_bible）",
+      "description": "读取世界观原文，做一次知识 QA 检索式扩写：保持开头与结局走向不变，扩展中间可能发生的事件与故事梗概；产出 agent_workspace/world_bible.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "world_enrichment",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/world_bible.md",
+      "judge_feedback": "总体意见：剧情扩写逻辑严密，人物行动、证据来源、转场与动机均交代清晰合理，严格契合世界观原文，无硬伤。",
+      "retry_count": 0
+    },
+    {
+      "id": 2,
+      "name": "人物设定（character_bible）",
+      "description": "基于 world_bible 故事梗概明确人设：性格、会做什么、不会做什么、男女主对对方感情所处阶段；产出 agent_workspace/character_bible.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "character_enrichment",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/character_bible.md",
+      "judge_feedback": "角色设定完整详实，知情/不知情内容、内外目标与具体外在表现均完备且具体。各角色之间的信息差严丝合缝（如谢之屿的前刑警身份与吊坠旧案秘密与温凝的不知情内容完全吻合；温凝掌握洗钱账本与何芝的不知情内容一致），内在动机与外在演出张力充足，完全契合源材料。",
+      "retry_count": 0
+    },
+    {
+      "id": 3,
+      "name": "全剧 Story Plan（E1-E10）",
+      "description": "基于 world_bible 与 character_bible 生成 E1–E10 故事主线计划表；规划阶段边界、因果节点与感情推进；产出 agent_workspace/story_plan.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "story_planning",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/story_plan.md",
+      "judge_feedback": "整体故事计划逻辑严密，10集结构完整且各集因果链条清晰。第1集选拔开场要素齐备，开篇危机因果顺延至第2集；男女主角出场与互动全程在线；伤势跟踪、信息来源（何芝洗钱账目由心腹提供、谢之屿据点由秘书摸查）与人物设定完全相符；素材引用准确无重复；剧情严格停在设定边界节点。无阻断性逻辑问题。",
+      "retry_count": 0
+    },
+    {
+      "id": 4,
+      "name": "感情库抽取（retrieve_emotion）",
+      "description": "根据 character_bible 中双方感情的起始/结束阶段，从感情规则库抽取对应阶段互动素材；产出 agent_workspace/retrieval_emotion.md。",
+      "agent_count": 1,
+      "model": "",
+      "step_type": "retrieve_emotion",
+      "needs_judge": false,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/retrieval_emotion.md",
+      "judge_feedback": "",
+      "retry_count": 0
+    },
+    {
+      "id": 5,
+      "name": "E1-E10 剧情大纲（outline）",
+      "description": "参考 world_bible、story_plan 与 retrieval_emotion，为 E1-E10 生成连续剧情大纲（约 1800–2000 字）；将感情库互动落地进连续因果链并扩展；产出 agent_workspace/outline_E1-E10.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "outline_batch",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/outline_E1-E10.md",
+      "judge_feedback": "情节主线与起点、终点严格符合要求；因果链条严密，无知情越界；情感素材吸收贴合人物性格与阶段；身体状态及伤处处理连续合理，无重复展开的违规互动；整体叙事节奏紧凑完整。",
+      "retry_count": 0
+    },
+    {
+      "id": 6,
+      "name": "E1-E10 逐集内容划分（division）",
+      "description": "阅读 outline，按高密度节拍将大纲素材划分为 E1-E10；仅切分/调序 outline 已有句子，禁止加戏或写入下一批剧情；每集至少 3 个原子节拍、至少 2 次有效状态变化，每集输出【信息差】；反转/钩子只决定切分落点，由反转、钩子等维度 Judge 验收；产出 agent_workspace/division_E1-E10.md；本步需 Judge 面板迭代。",
+      "agent_count": 1,
+      "model": "deepseek-v4-flash",
+      "step_type": "episode_division",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "in_progress",
+      "result": "",
+      "judge_feedback": "",
+      "retry_count": 0
+    },
+    {
+      "id": 7,
+      "name": "E1-E10 逐集详细大纲撰写（episode）",
+      "description": "根据 story_plan、outline 与 division，按顺序撰写 E1-E10 高密度分集剧情；每集输出【正文】【反转】【钩子】，反转与钩子参考 reversal_SKILL.md / hook_SKILL.md；产出 agent_workspace/episodes_E1-E10.md；本步需 Judge 面板迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.8-flash",
+      "step_type": "episode_writing",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "pending",
+      "result": "",
+      "judge_feedback": "",
+      "retry_count": 0
+    }
+  ],
+  "current_step_index": 5,
+  "status": "running",
+  "episode_count": 10,
+  "source_files": {
+    "worldview": "/data/flux/zhangruizhi/agent_new/世界观.txt"
+  },
+  "created_at": 1791611919.3286226,
+  "updated_at": 1791612045.2000449
+}

@@ -1,0 +1,98 @@
+{
+  "plan_id": "507d7ba91719",
+  "input_content": "# 炽爱危局 第1-10集\n\n温父病危，温凝在M国遭何芝追杀，谢之屿为查挚友之死与毒品“深渊”的线索出手救下她。谢之屿护送温凝突破重围回国，温凝在董事会揭露何芝烂账夺下代理董事长之位。温凝循线找到谢之屿住处，推门目睹了以自己为核心的线索墙。\n",
+  "steps": [
+    {
+      "id": 1,
+      "name": "世界观 QA 扩写（world_bible）",
+      "description": "读取世界观原文，做一次知识 QA 检索式扩写：保持开头与结局走向不变，扩展中间可能发生的事件与故事梗概；产出 agent_workspace/world_bible.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "world_enrichment",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/world_bible.md",
+      "judge_feedback": "总体意见：剧情扩写逻辑严密，各关键节点交代清晰。谢之屿退役特工身份支撑其武力值与反侦察行为，温凝夺权的账目证据由温父秘书提前暗中搜集（来源合理合法），查住址通过助理常规调查并交代门虚掩，整体因果链完整，符合短剧节奏与逻辑要求。",
+      "retry_count": 0
+    },
+    {
+      "id": 2,
+      "name": "人物设定（character_bible）",
+      "description": "基于 world_bible 故事梗概明确人设：性格、会做什么、不会做什么、男女主对对方感情所处阶段；产出 agent_workspace/character_bible.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "character_enrichment",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/character_bible.md",
+      "judge_feedback": "人物设定完整涵盖了知情/不知情内容、内外目标与外在表现等关键要素，且具体落实在源材料事件中；角色间的信息差（如谢之屿暗室与深渊毒网、何芝洗钱与买凶、温父秘书账目等）闭环且逻辑自洽，无前后矛盾。",
+      "retry_count": 0
+    },
+    {
+      "id": 3,
+      "name": "全剧 Story Plan（E1-E10）",
+      "description": "基于 world_bible 与 character_bible 生成 E1–E10 故事主线计划表；规划阶段边界、因果节点与感情推进；产出 agent_workspace/story_plan.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "story_planning",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/story_plan.md",
+      "judge_feedback": "该故事弧设计严密，因果链条完整。10集节点均有男女主有效互动，第1集相遇事件起因明确且双方主动性强；伤势处理、账目来源、查证渠道等关键逻辑均与人物设定及规则高度吻合；素材编号引用准确且无重复；边界控制符合要求。",
+      "retry_count": 0
+    },
+    {
+      "id": 4,
+      "name": "感情库抽取（retrieve_emotion）",
+      "description": "根据 character_bible 中双方感情的起始/结束阶段，从感情规则库抽取对应阶段互动素材；产出 agent_workspace/retrieval_emotion.md。",
+      "agent_count": 1,
+      "model": "",
+      "step_type": "retrieve_emotion",
+      "needs_judge": false,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/retrieval_emotion.md",
+      "judge_feedback": "",
+      "retry_count": 0
+    },
+    {
+      "id": 5,
+      "name": "E1-E10 剧情大纲（outline）",
+      "description": "参考 world_bible、story_plan 与 retrieval_emotion，为 E1-E10 生成连续剧情大纲（约 1800–2000 字）；将感情库互动落地进连续因果链并扩展；产出 agent_workspace/outline_E1-E10.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "outline_batch",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/outline_E1-E10.md",
+      "judge_feedback": "大纲严格契合world_bible与story_plan设定的剧情主线，开头码头营救与结尾暗室撞破血色罗网走向完全一致。因果链条严密自洽，人物行动动机明确。成功合理吸收并落地了retrieval_emotion中抽取的互动素材，展现了两人从防备试探到张力升级的感情递进。身体伤处描写连贯（安全屋压制时特意避开受伤左肩），无重复同一互动套路，整体逻辑严密，通过验收。",
+      "retry_count": 0
+    },
+    {
+      "id": 6,
+      "name": "E1-E10 分集撰写（episode）",
+      "description": "读取 outline，按剧情顺序划分 E1-E10，每集输出正文、反转、钩子；反转与钩子参考 reversal_SKILL.md / hook_SKILL.md；产出 agent_workspace/episodes_E1-E10.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "episode_writing",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/episodes_E1-E10.md",
+      "judge_feedback": "全剧10集分集与大纲、阶段目标、人物小传完全吻合，连续因果链严密，反转具备完整的旧判断、翻转事实与即时后果，钩子切断点均卡在临界点且无禁用手段，整体完成度极高。",
+      "retry_count": 0
+    }
+  ],
+  "current_step_index": 6,
+  "status": "running",
+  "episode_count": 10,
+  "source_files": {
+    "worldview": "/data/flux/zhangruizhi/agent_new/世界观.txt"
+  },
+  "created_at": 1790577753.9935234,
+  "updated_at": 1790577852.11582
+}

@@ -1,0 +1,112 @@
+{
+  "plan_id": "9cfb8ce0c685",
+  "input_content": "# 炽爱危局 第1-10集\n\n温父病危，温凝在M国遭何芝追杀，谢之屿为查挚友之死与毒品“深渊”的线索出手救下她。谢之屿护送温凝突破重围回国，温凝在董事会揭露何芝烂账夺下代理董事长之位。温凝循线找到谢之屿住处，推门目睹了以自己为核心的线索墙。\n",
+  "steps": [
+    {
+      "id": 1,
+      "name": "世界观 QA 扩写（world_bible）",
+      "description": "读取世界观原文，做一次知识 QA 检索式扩写：保持开头与结局走向不变，扩展中间可能发生的事件与故事梗概；产出 agent_workspace/world_bible.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "world_enrichment",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/world_bible.md",
+      "judge_feedback": "总体意见：剧情扩写逻辑严密，人物行动、证据来源、转场与动机均交代清晰合理，严格契合世界观原文，无硬伤。",
+      "retry_count": 0
+    },
+    {
+      "id": 2,
+      "name": "人物设定（character_bible）",
+      "description": "基于 world_bible 故事梗概明确人设：性格、会做什么、不会做什么、男女主对对方感情所处阶段；产出 agent_workspace/character_bible.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "character_enrichment",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/character_bible.md",
+      "judge_feedback": "人物设定完整，知情/不知情内容、外部目标与内在需要、外在表现等维度刻画具体且富于戏剧张力；各角色间的信息差逻辑闭环严密，与源材料的情节发展完全契合，行为与心理逻辑一致。",
+      "retry_count": 0
+    },
+    {
+      "id": 3,
+      "name": "全剧 Story Plan（E1-E10）",
+      "description": "基于 world_bible 与 character_bible 生成 E1–E10 故事主线计划表；规划阶段边界、因果节点与感情推进；产出 agent_workspace/story_plan.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "story_planning",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/story_plan.md",
+      "judge_feedback": "第4集缺少男主角谢之屿的出场与互动。建议修改第4集：在温凝回国整肃董事会期间，谢之屿可暗中以安保、访客或暗处观察者的身份潜伏在温氏集团现场/大楼外进行远程监视与隔空对峙，或在温凝夺权后与谢之屿产生一次直接电话/当面交锋，以满足每集男女主必须同场或直接互动的要求。",
+      "retry_count": 0
+    },
+    {
+      "id": 4,
+      "name": "感情库抽取（retrieve_emotion）",
+      "description": "根据 character_bible 中双方感情的起始/结束阶段，从感情规则库抽取对应阶段互动素材；产出 agent_workspace/retrieval_emotion.md。",
+      "agent_count": 1,
+      "model": "",
+      "step_type": "retrieve_emotion",
+      "needs_judge": false,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/retrieval_emotion.md",
+      "judge_feedback": "",
+      "retry_count": 0
+    },
+    {
+      "id": 5,
+      "name": "E1-E10 剧情大纲（outline）",
+      "description": "参考 world_bible、story_plan 与 retrieval_emotion，为 E1-E10 生成连续剧情大纲（约 1800–2000 字）；将感情库互动落地进连续因果链并扩展；产出 agent_workspace/outline_E1-E10.md；本步需逻辑 Judge 迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.7-flash",
+      "step_type": "outline_batch",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/outline_E1-E10.md",
+      "judge_feedback": "情节完全忠实于world_bible与story_plan，起承转合连续且因果严密。无知情越界，伤病状态与动作交互逻辑合理，未重复展开同质互动，篇幅紧凑适中。",
+      "retry_count": 0
+    },
+    {
+      "id": 6,
+      "name": "E1-E10 逐集内容划分（division）",
+      "description": "阅读 outline，按高密度节拍将大纲素材划分为 E1-E10；仅切分/调序 outline 已有句子，禁止加戏或写入下一批剧情；每集至少 3 个原子节拍、至少 2 次有效状态变化，每集输出【信息差】；反转/钩子只决定切分落点，由反转、钩子等维度 Judge 验收；产出 agent_workspace/division_E1-E10.md；本步需 Judge 面板迭代。",
+      "agent_count": 1,
+      "model": "deepseek-v4-flash",
+      "step_type": "episode_division",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "completed",
+      "result": "/data/flux/zhangruizhi/agent_new/agent_workspace/division_E1-E10.md",
+      "judge_feedback": "【分集修订指引】\nE1：【反转 Judge】无即时后果。谢之屿自荐被拒后，温凝依然按原计划离开，删掉此反转不影响后续。建议将E1和E2合并，在E1结尾直接切在船员叛变、谢之屿驾车冲入的瞬间，形成绝境救援的危机翻盘。 【钩子 Judge】流程性事务预告。不能切在「驶向码头」，应切在温凝刚抵达码头，私人船员骤然亮出武器对准她的瞬间（把E2开头的危机前移）。\nE2：【钩子 Judge】结果已兑现未卡临界。不能切在「藏入仓库」这个完成态，应切在逃亡途中，谢之屿抱着温凝撞开仓库大门，而身后追兵的探照灯光刚好扫过他们脚后跟的瞬间。\nE3：【反转 Judge】只翻胜负未颠覆认知，且删掉后依然回国。咬人动作未改变双方实质关系或下一步选择。建议将E3和E4合并，在包扎试探时直接引出谢之屿对温氏涉毒的质问，温凝用支票买断被拒，双方带着明确的敌意和怀疑回国。 【钩子 Judge】流程性事务预告。不能切在「登上航班」，应切在两人在机舱内刚坐下，温凝因失血过多突然昏迷倒在谢之屿肩头，或者机场广播突然播报有警察搜查航班。\nE4：【反转 Judge】与前集重复，仅为态度试探，无实质局面改变。建议向后合并，加快节奏。 【钩子 Judge】作者评价冒充张力。删除「留下了深刻怀疑」等总结，切在谢之屿说出「这笔账迟早能算清」时，温凝关上车窗，眼神骤然转冷的瞬间。 【冲突与情绪密度 Judge】密度太低，仅为一场简单的送支票对话。建议将 E4 与 E5 的部分内容合并，或者在送支票的场景中加入何芝势力的暗中监视/试探，形成复合场景。\nE5：【钩子 Judge】结果已兑现未卡临界。不能切在「彻底掌控大局」，应切在温凝甩出证据后，何芝突然冷笑说出「你以为你赢了？你父亲的药里...」话音未落的瞬间。 【人物动机与关系对抗 Judge】反派何芝降智，被女主单方面秒杀，缺乏强强对抗。需要增加何芝的反制动作（例如她识破了证据的来源或抛出另一个威胁），女主必须付出代价或利用更深层的规则才赢。同时本集缺少男女主同框互动，需在主线现场插入两人的博弈动作。\nE6：【总体/忠实度 Judge】本集仅有调查和决定前往，属于“调查/准备独占一集”，必须与后续行动合并。 【反转 Judge】准备/等待独占一集，必须向后合并。仅为调查过程，无反转和状态变化。 【钩子 Judge】流程性事务预告。不能切在「决定亲自前往」，应切在温凝推开谢之屿住处虚掩的防盗门，向黑暗的屋内迈出第一步的瞬间（把E7开头前移）。 【冲突与情绪密度 Judge】纯调查/准备集，无实质状态变化。必须与后续发现墙壁的剧情合并。 【人物动机与关系对抗 Judge】本集纯粹是调查和准备，没有实质性的状态变化，且男女主未同框。必须与后续集数合并，压缩调查过程，直接切入女主前往据点并与男主发生互动的环节。\nE7：【反转 Judge】虚惊一场未推进主线，且准备过程过长。建议将E6、E7、E8合并，温凝直接查到并进入据点，发现调查墙，切在谢之屿反锁房门出现。 【冲突与情绪密度 Judge】纯赶路和虚惊集，属于受限手法且未推进主线。必须与 E8 合并，直接切入发现秘密。 【人物动机与关系对抗 Judge】本集是纯粹的虚惊和走路，密度极低，且男女主未同框。必须与E8合并，删除无意义的醉汉虚惊，直接写女主进入房间发现侦查墙并被男主反锁。\nE8：【冲突与情绪密度 Judge】仅为发现墙壁，动作太少。应与 E9、E10 的对峙合并为一集。\nE9：【总体/忠实度 Judge】完全脱离大纲加戏，必须删除，使用大纲已有素材重新切分。 【反转 Judge】仅为对话交锋，无实质证据或局面改变。建议将E9和E10合并，谢之屿直接甩出温氏旧仓库单据逼迫合作，集尾必须逐字等于outline原文的钩子句（匿名短信内容）。 【钩子 Judge】作者评价冒充张力。删除「如同刀锋交错」，切在温凝听到「牵连着多少条人命」后，震惊地反问「你到底是谁？」的台词上。 【冲突与情绪密度 Judge】与 E10 是同一场对峙的强行拆分，对话拖沓。必须合并。\nE10：【总体/忠实度 Judge】完全脱离大纲加戏，必须删除。E10的结尾必须是大纲的最后一句“反锁的门锁发出一声轻微的脆响”。 【钩子 Judge】切断点不可拍。不能切在「呼吸停住了」这种状态，应切在谢之屿将手机屏幕转向温凝，冷冷地问：「今晚的废弃渡口，你还约了谁？」 【冲突与情绪密度 Judge】E6-E10 将「查地址-去住处-虚惊-看墙-对峙-看单据-来短信」拆成了五集，属于严重的流水账。必须将这部分压缩至 1-2 集内解决。空出的集数需要引入新的情节，例如温凝夺权后在公司内部（公开高压场景）面临何芝残党的反扑，谢之屿以某种身份介入，将事业线与身份试探线复合。 【人物动机与关系对抗 Judge】集尾使用了新写的匿名短信作为钩子，违反了“禁止用新写句子替换集尾 outline 原文”的规定。必须删除匿名短信，将集尾停在 outline 原文的钩子句上（例如男主的威胁或女主的反应）。\n\n【总体/忠实度 Judge】忠实度未通过：E9和E10完全是无中生有的新剧情（包括对峙对话、泛黄货运单据、匿名短信等），大纲原文到“反锁的门锁发出一声轻微的脆响”即结束。禁止写入大纲没有的新事件和下一批剧情。。产出严重违规。1. 严重加戏：E9和E10的剧情（两人对峙对话、旧仓库货运单据、匿名短信等）在大纲中完全不存在，大纲的结尾停在“反锁的门锁发出一声轻微的脆响”，必须在E10结尾才走到这里。2. 准备/调查独占一集：E6全集只有调查和决定前往，属于违规的“调查/准备独占一集”。3. 必须重新分配素材，将大纲现有的素材均匀、合理地划分到10集中，禁止凭空捏造大纲没有的后续剧情。\n\n【反转 Judge】本批次划分存在严重问题：E1-E4叙事过于拖沓，E6、E7完全是准备/等待/虚惊，缺乏实质性反转和局面改变，违背了密度要求（每集≥4个原子节拍与≥2次有效状态变化）。E7的虚惊属于受限手法且未推进主线。E10集尾未停在outline原文钩子句。需要大幅压缩前期的逃亡和调查过程，将E6、E7合并，并确保每集都有符合硬标准的反转落点和即时后果。\n\n【钩子 Judge】大部分集尾切断点严重违规，存在大量「流程性事务预告」（如驶向码头、登上航班、决定去调查）和「结果已兑现/作者总结」（如彻底掌控大局、留下深刻怀疑、刀锋交错）。必须将切断点前移至动作发生、结果未决的临界点，并删除所有作者视角的总结与情绪描写。\n\n【冲突与情绪密度 Judge】本批次划分存在严重的密度不足和流水账问题。E6、E7、E8、E9、E10 几乎将一个简单的「温凝去谢之屿住处发现调查墙并对峙」的事件拆成了五集，完全违背了「一句话应带来一个新动作/新信息/新结果」和「场景复合功能」的硬标准。E6是纯准备/调查集，E7是纯赶路/虚惊集，E8是纯发现集，E9和E10是同一场对峙的强行拆分。必须将 E6-E10 极大幅度压缩合并，并引入新的复合场景或推进线。E4 也是简单的对话过渡。整体缺乏公开高压场景，全在私密两人场。\n\n【人物动机与关系对抗 Judge】本批次划分存在严重问题。首先，E6和E7完全是准备、等待、虚惊的过渡集，没有实质性的状态变化和对抗，违反了密度要求（准备/等待独占一集必须打低分并要求向后合并）。其次，E5中女主解决反派何芝过于轻易，反派完全降智，没有反制，违反了强强对抗原则。第三，E6、E7男女主没有同框互动，超出了最多1集例外的限额。第四，E10集尾使用了新写的匿名短信作为钩子，违反了“未使用吓一吓例外时禁止用新写句子替换集尾 outline 原文”的规定。需要大幅压缩过渡集，增加男女主同框博弈，并修复反派降智问题。",
+      "retry_count": 0
+    },
+    {
+      "id": 7,
+      "name": "E1-E10 逐集详细大纲撰写（episode）",
+      "description": "根据 story_plan、outline 与 division，按顺序撰写 E1-E10 高密度分集剧情；每集输出【正文】【反转】【钩子】，反转与钩子参考 reversal_SKILL.md / hook_SKILL.md；产出 agent_workspace/episodes_E1-E10.md；本步需 Judge 面板迭代。",
+      "agent_count": 1,
+      "model": "gemini-3.8-flash",
+      "step_type": "episode_writing",
+      "needs_judge": true,
+      "subtasks": [],
+      "status": "in_progress",
+      "result": "",
+      "judge_feedback": "",
+      "retry_count": 0
+    }
+  ],
+  "current_step_index": 6,
+  "status": "running",
+  "episode_count": 10,
+  "source_files": {
+    "worldview": "/data/flux/zhangruizhi/agent_new/世界观.txt"
+  },
+  "created_at": 1791602391.3377209,
+  "updated_at": 1791602870.118596
+}

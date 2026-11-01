@@ -1,0 +1,8 @@
+{
+  "done": true,
+  "score": 96,
+  "feedback": "因果链条严密，连续性及身体状态描写（右肩贯穿伤与避开伤处细节）保持连贯。对照 reversal_plan，成功在第1集（谢之屿插刀反向对赌承接函）、第3集（高压电缆拉爆粉尘塌方活埋黑帮炸出暗道）、第8集（烧毁支票并拍出境外货港深渊毒案查扣预警）落地3处有效反转，每处反转均具备明确铺垫、全新事实引入以及改变后续剧情行动与控制权走向的即时后果。主线关键结果与禁止揭晓信息均严格保留，无同质化互动重复展开，逻辑验收通过。",
+  "use_reversal": true,
+  "char_count": 2850,
+  "output": "/data/flux/zhangruizhi/agent_new/agent_workspace/outline_E1-E10.md"
+}
