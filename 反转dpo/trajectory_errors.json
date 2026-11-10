@@ -1,0 +1,17 @@
+[
+  {
+    "index": 72,
+    "generator": "gemini1",
+    "错误": "'\\n  \"trajectory\"'"
+  },
+  {
+    "index": 0,
+    "generator": "gemini1",
+    "错误": "'\\n  \"trajectory\"'"
+  },
+  {
+    "index": 1,
+    "generator": "gemini2",
+    "错误": "'\\n  \"trajectory\"'"
+  }
+]

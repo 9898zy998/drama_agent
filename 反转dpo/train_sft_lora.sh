@@ -1,0 +1,47 @@
+#!/bin/bash
+
+LOG="/data/flux/zhangruizhi/Agent数据集/反转dpo/train_sft_lora.log"
+
+if [ -z "${SFT_INNER}" ]; then
+  SFT_INNER=1 nohup bash "$0" > "${LOG}" 2>&1 &
+  echo "已后台启动 LoRA SFT，pid $! ，日志 ${LOG}"
+  exit 0
+fi
+
+cd /data/flux/zhangruizhi/LlamaFactory
+set -e
+export PATH="/root/miniconda3/envs/py311/bin:${PATH}"
+export CUDA_VISIBLE_DEVICES=0,1
+export FORCE_TORCHRUN=1
+export NPROC_PER_NODE=2
+
+llamafactory-cli train \
+    --model_name_or_path /data/flux/model/Qwen3_5-9B \
+    --trust_remote_code \
+    --stage sft \
+    --do_train \
+    --finetuning_type lora \
+    --lora_rank 8 \
+    --lora_target all \
+    --dataset sft_73_synopsis_chosen \
+    --template qwen3_5 \
+    --enable_thinking false \
+    --cutoff_len 2048 \
+    --max_samples 10000 \
+    --preprocessing_num_workers 16 \
+    --dataloader_num_workers 4 \
+    --output_dir /data/flux/zhangruizhi/Agent数据集/反转dpo/saves/qwen3_5/lora/sft \
+    --logging_steps 10 \
+    --save_steps 500 \
+    --plot_loss \
+    --overwrite_output_dir \
+    --save_only_model false \
+    --report_to none \
+    --per_device_train_batch_size 1 \
+    --gradient_accumulation_steps 8 \
+    --learning_rate 1e-4 \
+    --num_train_epochs 3.0 \
+    --lr_scheduler_type cosine \
+    --warmup_ratio 0.1 \
+    --bf16 \
+    --ddp_timeout 180000000
