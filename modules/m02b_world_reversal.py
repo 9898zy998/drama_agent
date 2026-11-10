@@ -39,6 +39,7 @@ REPAIR_PROMPT_PATH = "stages/02b_world_reversal_repair.md"
 CHECK_PROMPT_PATH = "stages/02b_world_reversal_check.md"
 INTENT_PROMPT_PATH = "stages/02b_world_reversal_intent.md"
 SET_CHECK_PROMPT_PATH = "stages/02b_world_reversal_set_check.md"
+BACKGROUND_PROMPT_PATH = "stages/02b_world_reversal_background.md"
 
 HIT_COUNT = 10
 SITUATION_CAP = 2
@@ -49,7 +50,9 @@ MIN_FIT = 75
 EXTRA_RANDOM_ROUNDS = 3
 # 两句原句之间可以发生不止一件小事，但同一个空档最多插两处，且地点不同
 ANCHOR_CAP = 2
-TAG_CAP = {"夺权": 2}
+# 同一个背景检索来的反转，最多入选这么多条
+TAG_CAP = 2
+MAX_BACKGROUNDS = 4
 # 入选后整篇检查删掉冲突条目、再补选的轮数。最后一轮只删不补，补进来的没人查过。
 SET_CHECK_ROUNDS = 2
 # 背景向量高过这个值，视为同一部剧的前后段，只留更接近当前概述的一条
@@ -176,26 +179,6 @@ def _pick_diverse(order: list[int], emb: np.ndarray, k: int) -> list[int]:
     return picked
 
 
-# 按概述里的处境检索，不按身份词。强词是这件事本身，弱词只算沾边。
-_SITUATIONS: tuple[dict[str, Any], ...] = (
-    {
-        "name": "逃亡",
-        # 单独的「追杀」经常只是一句带过，必须同时有赶路、撤离才算这场戏在逃亡。
-        "strong": ("逃亡", "出逃", "突破重围", "偷渡"),
-        "weak": ("追杀",),
-        "weak_with": ("驾车", "公路", "撤离", "追兵", "甩掉"),
-    },
-    {
-        "name": "夺权",
-        # 概述里用董事会、股东就能对上。候选事件不能只在句尾提一下董事会。
-        "query": ("夺权", "股权", "董事会", "股东", "董事长", "家产"),
-        "strong": ("夺权", "股权", "控股权", "罢免"),
-        "weak": ("董事会",),
-        "weak_with": ("股东", "董事长", "罢免", "投票"),
-    },
-)
-
-
 def _situation_level(text: str, situation: dict[str, Any]) -> int:
     if any(word in text for word in situation["strong"]):
         return 2
@@ -214,15 +197,6 @@ def _situation_sentences(text: str, situation: dict[str, Any]) -> str:
         if part.strip() and any(word in part for word in words)
     ]
     return "。".join(parts)
-
-
-def _active_situations(overview: str) -> list[dict[str, Any]]:
-    active = []
-    for item in _SITUATIONS:
-        words = item.get("query") or (*item["strong"], *item["weak"])
-        if any(word in overview for word in words):
-            active.append(item)
-    return active
 
 
 def _hit(
@@ -330,9 +304,6 @@ def _retrieve_by_situation(
             if len(chosen) >= take:
                 break
 
-    label = "、".join(item["name"] for item in situations)
-    for hit in hits:
-        hit["概述背景"] = label
     return hits
 
 
@@ -401,17 +372,21 @@ def retrieve_similar(
     library_path: Path = LIBRARY_PATH,
     index_path: Path = INDEX_PATH,
     k: int = HIT_COUNT,
+    backgrounds: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
+    """按模型列出的背景检索；一个背景都没对上库里的事件时，退回按整段概述的向量检索。"""
     rows = load_reversal_rows(library_path)
-    situations = _active_situations(overview)
-    if situations:
-        hits = _retrieve_by_situation(rows, overview, situations, cap=SITUATION_CAP)
-        hits.extend(
-            _sample_random(rows, overview, {hit["库序号"] for hit in hits}, RANDOM_COUNT)
-        )
-        for rank, hit in enumerate(hits, start=1):
-            hit["候选"] = rank
-        return hits
+    label = "、".join(item["name"] for item in backgrounds or [])
+    if backgrounds:
+        hits = _retrieve_by_situation(rows, overview, backgrounds, cap=SITUATION_CAP)
+        if hits:
+            hits.extend(
+                _sample_random(rows, overview, {hit["库序号"] for hit in hits}, RANDOM_COUNT)
+            )
+            for rank, hit in enumerate(hits, start=1):
+                hit["候选"] = rank
+                hit["概述背景"] = label
+            return hits
 
     digest = _library_digest(rows)
     emb = None
@@ -433,7 +408,8 @@ def retrieve_similar(
         logger.info("概述反转索引已写入 %s （%s 条）", index_path, len(rows))
     query = _embed(model, tokenizer, device, [overview.strip()])[0]
     scores = emb @ query
-    ranked, label = _rank_by_background(rows, scores, overview)
+    ranked, profile_label = _rank_by_background(rows, scores, overview)
+    label = label or profile_label
     order = [idx for idx, _ in ranked]
     overlap_of = {idx: overlap for idx, overlap in ranked}
     hits = []
@@ -829,6 +805,55 @@ def _parse_by_id(raw: str, key: str) -> dict[int, dict[str, Any]]:
     return by_id
 
 
+def extract_backgrounds(overview: str, *, model: str) -> list[dict[str, Any]]:
+    """让模型列出概述可能的背景和每个背景的检索词，检索按这些背景去反转库里找同类情节。"""
+    from utils import extract_json_from_advice_file
+
+    prompt = render_prompt(BACKGROUND_PROMPT_PATH, OVERVIEW=_plain(overview))
+    try:
+        data = extract_json_from_advice_file(_call_llm(prompt, model=model, temperature=0.0))
+    except Exception as exc:
+        logger.warning("背景提取失败：%s", type(exc).__name__)
+        data = {}
+    items = data.get("背景") if isinstance(data, dict) else None
+    backgrounds: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        name = _plain(str(item.get("名称", "")))
+        words = item.get("检索词") or []
+        if isinstance(words, str):
+            words = re.split(r"[、，,\s]+", words)
+        words = tuple(dict.fromkeys(w for w in (_plain(str(x)) for x in words) if len(w) >= 2))
+        if not name or not words or name in seen:
+            continue
+        seen.add(name)
+        backgrounds.append(
+            {
+                "name": name,
+                "basis": _plain(str(item.get("依据", ""))),
+                "strong": words,
+                "weak": (),
+                "weak_with": (),
+            }
+        )
+        if len(backgrounds) >= MAX_BACKGROUNDS:
+            break
+    if not backgrounds:
+        logger.warning("没有提取到概述背景，检索退回按整段概述的向量相似度")
+    return backgrounds
+
+
+def _format_backgrounds(backgrounds: list[dict[str, Any]]) -> str:
+    if not backgrounds:
+        return "（模型未列出背景，按整段概述的向量相似度检索）"
+    return "\n".join(
+        f"- {item['name']}：依据「{item['basis'] or '无'}」；检索词：{'、'.join(item['strong'])}"
+        for item in backgrounds
+    )
+
+
 def extract_intents(overview: str, *, model: str) -> str:
     """主线里每个人的目标和不会做的事。打分和检查都拿它判断两拍里的动作像不像这个人。"""
     from utils import extract_json_from_advice_file
@@ -917,15 +942,23 @@ def _check_logic(overview: str, hits: list[dict[str, Any]], *, model: str, inten
             hit["理由"] = "逻辑检查：" + "；".join(holes)
 
 
-def _limit_tag(hit: dict[str, Any]) -> str:
-    """随机抽到的句子如果其实在写夺权，也算进夺权上限。"""
+def _limit_tag(hit: dict[str, Any], backgrounds: list[dict[str, Any]]) -> str:
+    """随机抽到的句子如果其实在写某个背景，也算进这个背景的上限。"""
+    tag = str(hit.get("背景标签") or "")
+    if tag in {item["name"] for item in backgrounds}:
+        return tag
     text = str(hit.get("改写") or "")
-    if any(word in text for word in ("董事会", "股权", "股东", "董事长", "继承权")):
-        return "夺权"
-    return str(hit.get("背景标签") or "")
+    for item in backgrounds:
+        if _situation_level(text, item) > 0:
+            return item["name"]
+    return tag
 
 
-def select_hits(hits: list[dict[str, Any]], k: int = SELECT_COUNT) -> list[dict[str, Any]]:
+def select_hits(
+    hits: list[dict[str, Any]],
+    k: int = SELECT_COUNT,
+    backgrounds: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
     """逻辑性、合理性只做门槛，过了门槛的按新奇度从高到低取。接不上后文的不拿来凑数。"""
     ranked = sorted(
         hits,
@@ -948,8 +981,8 @@ def select_hits(hits: list[dict[str, Any]], k: int = SELECT_COUNT) -> list[dict[
         place = str(hit.get("地点") or "")
         if len(used) >= ANCHOR_CAP or (used and (not place or place in used)):
             continue
-        tag = _limit_tag(hit)
-        cap = TAG_CAP.get(tag, k)
+        tag = _limit_tag(hit, backgrounds or [])
+        cap = TAG_CAP if tag in {item["name"] for item in backgrounds or []} else k
         if counts.get(tag, 0) >= cap:
             continue
         picked.append(hit)
@@ -1017,6 +1050,7 @@ def check_selected(
     *,
     model: str,
     intents: str,
+    backgrounds: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """入选的几条拼回主线整篇查，删掉冲突的再补选，补进来的下一轮接着查。"""
     for round_index in range(SET_CHECK_ROUNDS + 1):
@@ -1028,7 +1062,7 @@ def check_selected(
             _drop(hit, reason)
         if round_index == SET_CHECK_ROUNDS:
             return [hit for hit in selected if hit.get("入选")]
-        selected = select_hits(hits)
+        selected = select_hits(hits, backgrounds=backgrounds)
     return selected
 
 
@@ -1066,6 +1100,7 @@ def _format_qa(
     answer: str,
     summary: str,
     intents: str,
+    backgrounds: list[dict[str, Any]] | None = None,
 ) -> str:
     profile = hits[0]["概述背景"] if hits else ""
     lines = [
@@ -1078,6 +1113,10 @@ def _format_qa(
         f"当前概述的背景：{profile}" if profile else "",
         "",
         overview.strip(),
+        "",
+        "## 概述背景（模型列出）",
+        "",
+        _format_backgrounds(backgrounds or []),
         "",
         "## 人物意图",
         "",
@@ -1118,7 +1157,10 @@ def run_world_reversal(
     if not overview:
         raise ValueError(f"world_bible 正文为空：{source_path}")
 
-    hits = retrieve_similar(overview, library_path=library_path, index_path=index_path)
+    backgrounds = extract_backgrounds(overview, model=model)
+    hits = retrieve_similar(
+        overview, library_path=library_path, index_path=index_path, backgrounds=backgrounds
+    )
     rows = load_reversal_rows(library_path)
     situation_ids = {
         int(hit["库序号"])
@@ -1127,7 +1169,7 @@ def run_world_reversal(
     }
     intents = extract_intents(overview, model=model)
     score_hits(overview, hits, model=model, intents=intents)
-    selected = select_hits(hits)
+    selected = select_hits(hits, backgrounds=backgrounds)
     for round_index in range(1, EXTRA_RANDOM_ROUNDS + 1):
         if len(selected) >= SELECT_COUNT:
             break
@@ -1144,8 +1186,10 @@ def run_world_reversal(
         for rank, hit in enumerate(hits, start=1):
             hit["候选"] = rank
         score_hits(overview, more, model=model, intents=intents)
-        selected = select_hits(hits)
-    selected = check_selected(overview, hits, selected, model=model, intents=intents)
+        selected = select_hits(hits, backgrounds=backgrounds)
+    selected = check_selected(
+        overview, hits, selected, model=model, intents=intents, backgrounds=backgrounds
+    )
     if not selected:
         raise RuntimeError("概述补事件失败：没有接得上后文的反转")
     selected.sort(key=lambda hit: int(hit.get("铺垫句", -1)))
@@ -1182,7 +1226,7 @@ def run_world_reversal(
     out_path.write_text(body, encoding="utf-8")
     qa_path = workspace / QA_FILENAME
     qa_path.write_text(
-        _format_qa(overview, hits, answer, overview_body(body), intents),
+        _format_qa(overview, hits, answer, overview_body(body), intents, backgrounds),
         encoding="utf-8",
     )
     try:
@@ -1192,6 +1236,10 @@ def run_world_reversal(
                     "概述字数": len(overview),
                     "新概述字数": len(overview_body(body)),
                     "人物意图": intents,
+                    "概述背景": [
+                        {"名称": b["name"], "依据": b["basis"], "检索词": list(b["strong"])}
+                        for b in backgrounds
+                    ],
                     "候选": [
                         {
                             "候选": hit["候选"],

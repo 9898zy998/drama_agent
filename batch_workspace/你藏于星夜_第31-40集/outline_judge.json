@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严谨完整，连续性强；各集均具备扎实且清晰的认知/事实反转（如以为是侍应生实则是陆柏然设伏、以为能彻底放下实则雷雨天本能查看暴雨预警等）；伤情与身体状态表现连续真实；钩子情感关联度极高，切点精准，各段收尾均落在结果兑现前一拍，符合逻辑验收要求。\n\n钩子不合格：\n- 第8段结尾「江星夜被震晕过去前，看到江若寒咬着牙把她往门外推，嘴唇惨白得没有一丝血色，喉咙里只挤出一句话：“往前爬，别回头看我。”」：和上一段同为挡下",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 1,
+  "use_reversal": true,
+  "char_count": 2332,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/你藏于星夜_第31-40集/outline_E1-E10.md"
+}

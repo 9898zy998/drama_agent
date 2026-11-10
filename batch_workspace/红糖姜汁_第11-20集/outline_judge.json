@@ -1,0 +1,12 @@
+{
+  "done": true,
+  "score": 95,
+  "feedback": "大纲因果逻辑严密，人物动机清晰，每集均有清晰的反转点（旧判断被当场事实推翻）；身体状态与动作连续，结尾均卡在结果兑现前一拍，且情感钩子占比达标，符合全部验收标准。",
+  "hook_problems": 0,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 1,
+  "use_reversal": true,
+  "char_count": 2452,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/红糖姜汁_第11-20集/outline_E1-E10.md"
+}

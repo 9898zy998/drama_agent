@@ -35,7 +35,11 @@ REVISION_TEMPLATE = """
 
 def build_world_bible_prompt(worldview: str, previous_output: str = "", feedback: str = "") -> str:
     excerpt = worldview.strip() if worldview and worldview.strip() else "（无世界观正文）"
-    prompt = render_prompt(PROMPT_PATH, WORLDVIEW_EXCERPT=excerpt)
+    from modules.episode_judges import scope_text
+    from modules.m04_story_plan import parse_episode_range
+
+    start, end = parse_episode_range(worldview or "")
+    prompt = scope_text(render_prompt(PROMPT_PATH, WORLDVIEW_EXCERPT=excerpt), end - start + 1)
     if feedback.strip():
         prompt += REVISION_TEMPLATE.format(
             previous=previous_output.strip() or "（无）",

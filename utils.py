@@ -106,6 +106,9 @@ def code_lab(
     if max_retries < 1:
         raise ValueError("max_retries 必须大于 0")
 
+    no_cache = os.environ.get("AGENT_LLM_NO_CACHE") == "1"
+    if no_cache:
+        use_cache = False
     cache_key = _cache_key(
         prompt, model, float(temperature), think_tokens, include_reasoning
     )
@@ -131,7 +134,10 @@ def code_lab(
                 prompt=prompt,
                 temperature=float(temperature),
                 extra_query={
-                    "proxy_r_db": True,
+                    "proxy_r_db": False if no_cache else True,
+                    "proxy_w_db": False if no_cache else True,
+                    "proxy_r_cache": False,
+                    "proxy_w_cache": False,
                     "return_reason": include_reasoning,
                 },
                 extra_body={"extra_body": {"think_tokens": think_tokens}},

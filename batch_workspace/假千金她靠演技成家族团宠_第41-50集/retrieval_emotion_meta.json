@@ -1,0 +1,71 @@
+{
+  "arcs": [
+    {
+      "a_name": "周习微",
+      "b_name": "唐礼",
+      "start": "动心",
+      "end": "动心"
+    },
+    {
+      "a_name": "唐礼",
+      "b_name": "周习微",
+      "start": "动心",
+      "end": "动心"
+    },
+    {
+      "a_name": "周习微",
+      "b_name": "顾霜",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "顾霜",
+      "b_name": "周习微",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "周习微",
+      "b_name": "陈之炜",
+      "start": "排斥",
+      "end": "排斥"
+    },
+    {
+      "a_name": "陈之炜",
+      "b_name": "周习微",
+      "start": "排斥",
+      "end": "排斥"
+    },
+    {
+      "a_name": "顾霜",
+      "b_name": "叶知远",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "叶知远",
+      "b_name": "顾霜",
+      "start": "排斥",
+      "end": "排斥"
+    },
+    {
+      "a_name": "唐礼",
+      "b_name": "叶芯婷",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "叶芯婷",
+      "b_name": "唐礼",
+      "start": "在意",
+      "end": "在意"
+    }
+  ],
+  "stage_pairs": [
+    "动心|动心"
+  ],
+  "sample_count": 27,
+  "seed": 203,
+  "rules_path": "/data/flux/zhangruizhi/SKILL/reference_关系提取/关系规则库_聚类.json",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/假千金她靠演技成家族团宠_第41-50集/retrieval_emotion.md"
+}

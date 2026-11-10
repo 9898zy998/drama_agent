@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密，每一集均包含清晰的反转（认知落差与事实推翻），身体动作与状态推进自然，结尾钩子均卡在动作/台词兑现前一拍且下段紧密承接，人物动机与情感分寸符合人设与主线要求。\n\n钩子不合格：\n- 第5段结尾「林知允收起手机，倒了一杯温水递到他面前：“袁总，那我就先回工位了。”」：和上一段同为拒绝或选了别人\n- 第10段结尾「她背靠着冰凉的门板顺势滑坐到水泥地上，抬起双手紧紧捂住了脸颊。」：是已收束，不是钩子",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 5,
+  "use_reversal": true,
+  "char_count": 2658,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/知京冬风雪_第11-20集/outline_E1-E10.md"
+}

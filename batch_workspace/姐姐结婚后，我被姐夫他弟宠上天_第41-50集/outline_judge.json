@@ -1,0 +1,12 @@
+{
+  "done": true,
+  "score": 95,
+  "feedback": "因果逻辑完整严密，各段均有旧判断被可见事实推翻的反转（如宋清词以为随茉会推开/接受套票/要昂贵孤品却被反杀；随茉以为玩偶是随手买的新品/挑剩下的等旧认知被推翻）。结尾钩子均在结果兑现前一拍，且情感钩子占比充足、类型丰富无重复相邻，身体互动与情绪推进连续自然。",
+  "hook_problems": 0,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 2,
+  "use_reversal": true,
+  "char_count": 2688,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/姐姐结婚后，我被姐夫他弟宠上天_第41-50集/outline_E1-E10.md"
+}

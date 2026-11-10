@@ -1,0 +1,12 @@
+{
+  "done": true,
+  "score": 95,
+  "feedback": "因果链条严密完整，各段结尾均悬在结果兑现前一拍，人物动机明确且身体连续性良好。每集均包含清晰的反转（建立判断后被可见事实推翻），情感钩子比例达标，整体节奏与冲突升级逻辑顺畅。",
+  "hook_problems": 0,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 4,
+  "use_reversal": true,
+  "char_count": 2253,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/你藏于星夜_第21-30集/outline_E1-E10.md"
+}

@@ -1,0 +1,12 @@
+{
+  "done": true,
+  "score": 95,
+  "feedback": "因果逻辑完整，各集均严格对齐主线并包含成立的认知反转（旧判断被当场事实推翻）；钩子落点均切在结果兑现前一拍，场景承接紧密顺畅，情感钩子占比充足，符合人物动机和状态。",
+  "hook_problems": 0,
+  "motive_problems": 0,
+  "motive_score": 98,
+  "round": 5,
+  "use_reversal": true,
+  "char_count": 2628,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/你藏于星夜_第51-60集/outline_E1-E10.md"
+}

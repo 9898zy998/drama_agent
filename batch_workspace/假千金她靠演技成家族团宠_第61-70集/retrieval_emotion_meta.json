@@ -1,0 +1,83 @@
+{
+  "arcs": [
+    {
+      "a_name": "周习微",
+      "b_name": "唐礼",
+      "start": "疏离",
+      "end": "疏离"
+    },
+    {
+      "a_name": "唐礼",
+      "b_name": "周习微",
+      "start": "深情",
+      "end": "深情"
+    },
+    {
+      "a_name": "周习微",
+      "b_name": "叶芯婷",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "叶芯婷",
+      "b_name": "周习微",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "周习微",
+      "b_name": "叶知远",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "叶知远",
+      "b_name": "周习微",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "叶芯婷",
+      "b_name": "唐礼",
+      "start": "排斥",
+      "end": "排斥"
+    },
+    {
+      "a_name": "唐礼",
+      "b_name": "叶芯婷",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "顾霜",
+      "b_name": "叶芯婷",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "叶芯婷",
+      "b_name": "顾霜",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "顾霜",
+      "b_name": "叶莹",
+      "start": "深情",
+      "end": "深情"
+    },
+    {
+      "a_name": "叶莹",
+      "b_name": "顾霜",
+      "start": "深情",
+      "end": "深情"
+    }
+  ],
+  "stage_pairs": [
+    "疏离|深情"
+  ],
+  "sample_count": 39,
+  "seed": 203,
+  "rules_path": "/data/flux/zhangruizhi/SKILL/reference_关系提取/关系规则库_聚类.json",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/假千金她靠演技成家族团宠_第61-70集/retrieval_emotion.md"
+}

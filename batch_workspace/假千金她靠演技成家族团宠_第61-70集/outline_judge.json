@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "逻辑性与主线结构验收通过。大纲逐集对照严格，因果链完整紧凑，信息差与行动触发点设计合理。每段均设置了基于可见事实推翻旧判断的反转，且每一处反转均未颠覆既定关键主线结果。身体伤病与动作逻辑连续，情感互动与钩子设计契合人设且切在结果兑现前一拍，感情钩子占比达标，符合全部验收指标。\n\n钩子不合格：\n- 第5段结尾「叶芯婷接住碎链，从包里抽出一封烫金订婚请柬递向唐礼：“既然唐少这么识时务，明晚杀青宴，亲手把请柬交给她吧？”」：和上一段同为拒绝或选了别人",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 5,
+  "use_reversal": true,
+  "char_count": 2902,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/假千金她靠演技成家族团宠_第61-70集/outline_E1-E10.md"
+}

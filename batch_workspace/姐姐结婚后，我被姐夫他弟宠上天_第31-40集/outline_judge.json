@@ -1,0 +1,12 @@
+{
+  "done": true,
+  "score": 95,
+  "feedback": "因果逻辑完整，每集反转均由可见事实推翻先前判断（如随愿误判随茉抗拒、江父误判度假原因、随茉误判厨艺与领口动作等）。身体状态与情感演变自然连续，各段结尾均有效切在动作兑现前一拍，且情感钩子占比达标，符合验收规范。",
+  "hook_problems": 0,
+  "motive_problems": 0,
+  "motive_score": 93,
+  "round": 2,
+  "use_reversal": true,
+  "char_count": 1963,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/姐姐结婚后，我被姐夫他弟宠上天_第31-40集/outline_E1-E10.md"
+}

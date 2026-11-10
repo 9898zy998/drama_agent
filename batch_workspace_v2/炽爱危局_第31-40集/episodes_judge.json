@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "E1【钩子】写能拍出来的动作、来人或台词，不要用「到底」"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "batch_workspace_v2/炽爱危局_第31-40集/episodes_E1-E10.md"
+}

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 from pathlib import Path
 from typing import Any
 
-from modules.m01_plan import DEFAULT_OUTLINE_MODEL
+from modules.m01_plan import DEFAULT_EPISODE_COUNT, DEFAULT_OUTLINE_MODEL
 from modules.m02b_world_reversal import load_world_bible
 from prompt_loader import render_prompt
 
@@ -42,6 +43,7 @@ def build_outline_worker_prompt(
     use_emotion: bool = True,
     use_reversal: bool = True,
     worker_prompt_name: str | None = None,
+    episode_count: int = DEFAULT_EPISODE_COUNT,
 ) -> str:
     if worker_prompt_name:
         prompt_name = worker_prompt_name
@@ -61,7 +63,22 @@ def build_outline_worker_prompt(
         RETRIEVAL_REVERSAL=retrieval_reversal.strip() or "（无反转素材）",
         PREVIOUS_OUTPUT=previous_output.strip() or "（无）",
         FEEDBACK=feedback.strip() or "（无）",
+        **_batch_values(episode_count),
     )
+
+
+def _batch_values(episode_count: int) -> dict[str, str]:
+    """按集数生成 prompt 里的批次说法；10 集时与原 prompt 逐字一致。"""
+    n = max(1, int(episode_count))
+    return {
+        "OUTLINE_LENGTH": f"{180 * n}–{200 * n}",
+        "BATCH": "十集" if n == 10 else f"这{n}集",
+        "EMO_MIN": str(_emotion_min(n)),
+    }
+
+
+def _emotion_min(episode_count: int) -> int:
+    return max(1, math.ceil(episode_count * 0.7))
 
 
 _REVERSAL_CHECK_ON = (
@@ -80,12 +97,16 @@ def build_outline_judge_prompt(
     output: str,
     use_emotion: bool = True,
     use_reversal: bool = True,
+    episode_count: int = DEFAULT_EPISODE_COUNT,
 ) -> str:
+    batch = _batch_values(episode_count)
     return render_prompt(
         JUDGE_PROMPT if use_emotion else JUDGE_PROMPT_NOEMO,
         SOURCE=source.strip() or "（无源材料）",
         OUTPUT=output.strip() or "（无产出）",
         REVERSAL_CHECK=_REVERSAL_CHECK_ON if use_reversal else _REVERSAL_CHECK_OFF,
+        BATCH=batch["BATCH"],
+        EMO_MIN=batch["EMO_MIN"],
     )
 
 
@@ -110,7 +131,7 @@ def _normalize_markdown(body: str, title: str = "outline") -> str:
     return text
 
 
-def _parse_judge_verdict(text: str) -> dict[str, Any]:
+def _parse_judge_verdict(text: str, episode_count: int = DEFAULT_EPISODE_COUNT) -> dict[str, Any]:
     from utils import extract_json_from_advice_file
 
     try:
@@ -126,7 +147,9 @@ def _parse_judge_verdict(text: str) -> dict[str, Any]:
         score = 0
     done = bool(data.get("done")) and score > JUDGE_PASS_SCORE
     feedback = str(data.get("feedback", "") or "").strip()
-    hook_problems = _hook_problems(data.get("钩子"))
+    hook_problems = _hook_problems(
+        data.get("钩子"), max_non_emotion=episode_count - _emotion_min(episode_count)
+    )
     if hook_problems:
         done = False
         feedback = (feedback + "\n\n钩子不合格：\n" + "\n".join(hook_problems)).strip()
@@ -136,11 +159,10 @@ def _parse_judge_verdict(text: str) -> dict[str, Any]:
 
 
 _BAD_HOOK_TYPES = ("流程预告", "已收束")
-MAX_NON_EMOTION_HOOKS = 3
 _HOOK_FORMS = ("动作", "来人", "台词")
 
 
-def _hook_problems(items: Any) -> list[str]:
+def _hook_problems(items: Any, *, max_non_emotion: int = 3) -> list[str]:
     """Judge 逐段列出的集尾。总分给得宽也不行，有一段没切在兑现前、下一段没接住，就不通过。"""
     if not isinstance(items, list):
         return []
@@ -176,10 +198,10 @@ def _hook_problems(items: Any) -> list[str]:
         for item in items
         if isinstance(item, dict) and item.get("情感相关") is False
     ]
-    if len(flat) > MAX_NON_EMOTION_HOOKS:
+    if len(flat) > max_non_emotion:
         problems.append(
             f"- 第{'、'.join(flat)}段结尾没有落在人物关系上，"
-            f"情感无关的钩子最多 {MAX_NON_EMOTION_HOOKS} 段，其余要改成背叛、有人出现、拒绝、越界等情感钩子"
+            f"情感无关的钩子最多 {max_non_emotion} 段，其余要改成背叛、有人出现、拒绝、越界等情感钩子"
         )
     return problems
 
@@ -193,15 +215,17 @@ def judge_outline(
     use_emotion: bool = True,
     use_reversal: bool = True,
     characters: str = "",
+    episode_count: int = DEFAULT_EPISODE_COUNT,
 ) -> dict[str, Any]:
     prompt = build_outline_judge_prompt(
         source=source,
         output=output,
         use_emotion=use_emotion,
         use_reversal=use_reversal,
+        episode_count=episode_count,
     )
     raw = _call_llm(prompt, model=model, temperature=temperature)
-    verdict = _parse_judge_verdict(raw)
+    verdict = _parse_judge_verdict(raw, episode_count)
     motive = judge_motive(
         source=source,
         output=output,
@@ -273,6 +297,7 @@ def run_outline(
     judge_meta_filename: str = "outline_judge.json",
     reversal_filename: str = RETRIEVAL_REVERSAL_FILENAME,
     worker_prompt_name: str | None = None,
+    episode_count: int = DEFAULT_EPISODE_COUNT,
 ) -> Path:
     """读 world_bible + story_plan + retrieval_emotion（+ retrieval_reversal）→ 扩写大纲 → Judge 迭代 → 落盘。
 
@@ -332,6 +357,7 @@ def run_outline(
             use_emotion=use_emotion,
             use_reversal=use_reversal,
             worker_prompt_name=worker_prompt_name,
+            episode_count=episode_count,
         )
         raw = _call_llm(worker_prompt, model=model, temperature=temperature)
         body = _normalize_markdown(raw)
@@ -344,6 +370,7 @@ def run_outline(
             use_emotion=use_emotion,
             use_reversal=use_reversal,
             characters=characters,
+            episode_count=episode_count,
         )
         # 改一轮可能把上一轮改好的钩子又改坏，落盘的是评审最好的一轮，不是最后一轮。
         problems = int(verdict.get("hook_problems", 0)) + int(verdict.get("motive_problems", 0))

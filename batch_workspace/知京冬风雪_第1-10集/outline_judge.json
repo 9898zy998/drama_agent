@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "全篇各集因果逻辑严密，每集均有清晰的“旧判断被当场事实推翻”的反转结构；身体状态与互动动作自然克制，人物分寸符合人设；断句卡点准确落在兑现前一拍，且下一段均在同场景接住，情感钩子占比达标，符合全部验收要求。\n\n钩子不合格：\n- 第10段结尾「林知允没有反抗，任由他拉着自己的手藏在大衣里，在漫天大雪中慢慢仰起头，五彩气球在风雪中摇曳。」：是已收束，不是钩子；最后一句不是动作、来人或台词",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 98,
+  "round": 2,
+  "use_reversal": true,
+  "char_count": 1868,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/知京冬风雪_第1-10集/outline_E1-E10.md"
+}

@@ -167,7 +167,10 @@ def annotation_problems(
 _HOOK_FORMS = ("动作", "来人", "台词")
 _SEPARATOR_MARKS = ("/", "／", "|", "｜")
 _LABEL_WORDS = ("反转类型", "钩子类型", "类型：", "形式：", "切断点", "铺垫：", "爆发：")
-_VAGUE_HOOK_WORDS = ("能否", "是否", "如何", "会不会", "到底", "采取行动", "展开调查", "悬而未决")
+_VAGUE_HOOK_WORDS = (
+    "能否", "是否", "如何", "会不会", "到底", "采取行动", "展开调查", "悬而未决",
+    "没落地", "未落地", "还没回应", "尚未回应",
+)
 
 
 def _squash(text: str) -> str:
@@ -181,14 +184,18 @@ def _as_int(value: Any) -> int | None:
         return None
 
 
-def _format_episodes(episodes: dict[int, dict[str, str]], notes: dict[int, dict[str, Any]]) -> str:
-    parts = ["# episodes_E1-E10", ""]
+def _format_episodes(
+    episodes: dict[int, dict[str, str]], notes: dict[int, dict[str, Any]], episode_start: int = 1
+) -> str:
+    offset = episode_start - 1
+    last = offset + max(episodes)
+    parts = [f"# episodes_E{episode_start}-E{last}", ""]
     for n in sorted(episodes):
         note = notes.get(n, {})
-        title = note.get("标题") or f"第{n}集"
+        title = note.get("标题") or f"第{n + offset}集"
         parts.extend(
             [
-                f"## E{n}：{title}",
+                f"## E{n + offset}：{title}",
                 "【正文】",
                 episodes[n]["正文"],
                 "",
@@ -216,6 +223,7 @@ def run_episodes(
     temperature: float = 0.1,
     max_retries: int = DEFAULT_ANNOTATE_RETRIES,
     episode_count: int = DEFAULT_EPISODE_COUNT,
+    episode_start: int = 1,
     **_ignored: Any,
 ) -> Path:
     """正文直接取 division，模型只写【反转】【钩子】【重点】和标题，代码核对标注指向的句子。"""
@@ -274,7 +282,7 @@ def run_episodes(
 
     _, notes, problems = best
     out_path = workspace / EPISODES_FILENAME
-    out_path.write_text(_format_episodes(episodes, notes), encoding="utf-8")
+    out_path.write_text(_format_episodes(episodes, notes, episode_start), encoding="utf-8")
     try:
         (workspace / "episodes_judge.json").write_text(
             json.dumps(

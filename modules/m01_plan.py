@@ -1,4 +1,4 @@
-"""模块 1：生成短剧流水线计划表（固定 E1–E10）。"""
+"""模块 1：生成短剧流水线计划表（一批 E1–En，集数由世界观首行决定）。"""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ DEFAULT_EPISODE_COUNT = 10
 DEFAULT_WORLD_MODEL = "gemini-3.7-flash"
 DEFAULT_CHARACTER_MODEL = "gemini-3.7-flash"
 DEFAULT_STORY_PLAN_MODEL = "gemini-3.7-flash"
+DEFAULT_STORY_PLAN_JUDGE_MODEL = "gpt-5.5"
 DEFAULT_OUTLINE_MODEL = "gemini-3.8-flash"
 DEFAULT_DIVISION_MODEL = "gemini-3.8-flash"
 DEFAULT_EPISODE_MODEL = "gemini-3.8-flash"
@@ -160,13 +161,11 @@ def build_drama_plan(
     episode_model: str = DEFAULT_EPISODE_MODEL,
     source_files: dict[str, str] | None = None,
 ) -> Plan:
-    """生成固定 10 集流水线计划表（对应 readme 模块 2–8）。"""
-    if episode_count != DEFAULT_EPISODE_COUNT:
-        raise ValueError(
-            f"当前版本仅支持 {DEFAULT_EPISODE_COUNT} 集，收到 episode_count={episode_count}"
-        )
+    """生成一批 episode_count 集的流水线计划表（对应 readme 模块 2–8），集号在批内从 E1 起。"""
+    if episode_count < 1:
+        raise ValueError(f"episode_count 必须 ≥ 1，收到 {episode_count}")
 
-    label = "E1-E10"
+    label = f"E1-E{episode_count}"
     steps: list[PlanStep] = [
         PlanStep(
             id=1,
@@ -214,7 +213,7 @@ def build_drama_plan(
             id=4,
             name=f"全剧 Story Plan（{label}）",
             description=(
-                f"基于 world_bible 与 character_bible 生成 E1–E10 故事主线计划表；"
+                f"基于 world_bible 与 character_bible 生成 {label} 故事主线计划表；"
                 "规划阶段边界、因果节点与感情推进；"
                 "产出 agent_workspace/story_plan.md；"
                 "本步需逻辑 Judge 迭代。"
@@ -278,6 +277,21 @@ def build_drama_plan(
             agent_count=1,
             model=episode_model,
             step_type="episode_writing",
+            needs_judge=True,
+        ),
+        PlanStep(
+            id=9,
+            name=f"{label} 逐集语言顺稿（episode_polish）",
+            description=(
+                f"读 episodes 和人物设定，把 {label} 每一集的正文改顺；"
+                "事件结果不动，动作和台词改到符合人物此刻的目的和知情范围；"
+                "最后一句仍是能拍的钩子；"
+                "按改后的正文重写反转、钩子、重点；"
+                "产出 agent_workspace/episodes_fluent_E1-E10.md。"
+            ),
+            agent_count=1,
+            model=episode_model,
+            step_type="episode_polish",
             needs_judge=True,
         ),
     ]

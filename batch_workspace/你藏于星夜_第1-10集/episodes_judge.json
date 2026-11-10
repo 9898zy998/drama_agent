@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "E9【钩子】原文必须从正文最后一句原样摘出：江星夜看着伸到眼前的折纸星星，认出那是自己少时教他折的花样，江星夜以为江若寒会借此辩解或拿出筹码求饶，江若寒却只是张了张嘴，咽回了涌上喉咙的鲜血，哑口无言地举着纸星星一动不动。"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/你藏于星夜_第1-10集/episodes_E1-E10.md"
+}

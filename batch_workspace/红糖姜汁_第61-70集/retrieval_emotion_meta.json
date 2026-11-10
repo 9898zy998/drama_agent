@@ -1,0 +1,71 @@
+{
+  "arcs": [
+    {
+      "a_name": "姜枝",
+      "b_name": "谢迟",
+      "start": "深情",
+      "end": "深情"
+    },
+    {
+      "a_name": "谢迟",
+      "b_name": "姜枝",
+      "start": "深情",
+      "end": "深情"
+    },
+    {
+      "a_name": "姜枝",
+      "b_name": "谢振宇",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "谢振宇",
+      "b_name": "姜枝",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "谢迟",
+      "b_name": "谢振宇",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "谢振宇",
+      "b_name": "谢迟",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "宋昭",
+      "b_name": "姜枝",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "姜枝",
+      "b_name": "宋昭",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "谢迟",
+      "b_name": "宋昭",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "宋昭",
+      "b_name": "谢迟",
+      "start": "敌对",
+      "end": "敌对"
+    }
+  ],
+  "stage_pairs": [
+    "深情|深情"
+  ],
+  "sample_count": 111,
+  "seed": 203,
+  "rules_path": "/data/flux/zhangruizhi/SKILL/reference_关系提取/关系规则库_聚类.json",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/红糖姜汁_第61-70集/retrieval_emotion.md"
+}

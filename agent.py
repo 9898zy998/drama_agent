@@ -4,11 +4,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import time
 import uuid
 from pathlib import Path
 
-from modules.m01_plan import Plan, PlanStep, StepStatus, build_drama_plan
+from modules.m01_plan import (
+    DEFAULT_STORY_PLAN_JUDGE_MODEL,
+    Plan,
+    PlanStep,
+    StepStatus,
+    build_drama_plan,
+)
 from modules.m02_world_bible import run_world_bible
 from modules.m02b_world_reversal import run_world_reversal
 from modules.m03_character_bible import run_character_bible
@@ -18,6 +25,7 @@ from modules.m05b_retrieve_reversal import run_retrieve_reversal
 from modules.m06_outline import run_outline
 from modules.m07_division import run_division
 from modules.m08_episode import run_episodes
+from modules.m09_episode_polish import FLUENT_FILENAME, run_episode_polish
 
 ROOT_DIR = Path(__file__).resolve().parent
 DEFAULT_PLAN_STORE = ROOT_DIR / "plan_store"
@@ -48,9 +56,11 @@ def build_and_save_plan(
     plan_store_dir: Path | None = None,
     source_files: dict[str, str] | None = None,
 ) -> tuple[Plan, Path]:
+    start, end = parse_episode_range(input_content)
     plan = build_drama_plan(
         plan_id=plan_id or _new_plan_id(),
         input_content=input_content,
+        episode_count=end - start + 1,
         source_files=source_files,
     )
     out_dir = plan_store_dir or DEFAULT_PLAN_STORE
@@ -248,6 +258,7 @@ def run_module4_story_plan(
         out_path = run_story_plan(
             workspace_dir,
             model=step.model,
+            judge_model=DEFAULT_STORY_PLAN_JUDGE_MODEL,
             use_emotion=use_emotion,
             episode_start=episode_start,
             episode_end=episode_end,
@@ -297,6 +308,7 @@ def run_module6_outline(
             model=step.model,
             use_emotion=use_emotion,
             use_reversal=use_reversal,
+            episode_count=int(plan.episode_count),
         )
     except Exception as exc:
         step.status = StepStatus.FAILED.value
@@ -340,6 +352,7 @@ def run_module7_division(
             workspace_dir,
             worldview=plan.input_content,
             model=step.model,
+            episode_count=int(plan.episode_count),
         )
     except Exception as exc:
         step.status = StepStatus.FAILED.value
@@ -379,10 +392,15 @@ def run_module8_episode(
     save_plan(plan, plan_store_dir)
 
     try:
+        episode_start, _ = parse_episode_range(
+            plan.input_content, default=(1, int(plan.episode_count))
+        )
         out_path = run_episodes(
             workspace_dir,
             worldview=plan.input_content,
             model=step.model,
+            episode_count=int(plan.episode_count),
+            episode_start=episode_start,
         )
     except Exception as exc:
         step.status = StepStatus.FAILED.value
@@ -404,7 +422,51 @@ def run_module8_episode(
     return out_path
 
 
-# ================================== 上面是模块8 ==================================
+def run_module9_episode_polish(
+    plan: Plan,
+    *,
+    workspace_dir: Path,
+    plan_store_dir: Path,
+) -> Path:
+    """执行 episode_polish：把各集正文改得更有逻辑、更流畅，不改已发生的事。"""
+    step = _find_step(plan, "episode_polish")
+    if step is None:
+        raise RuntimeError("计划中缺少 step_type=episode_polish 的步骤")
+
+    step.status = StepStatus.IN_PROGRESS.value
+    save_plan(plan, plan_store_dir)
+
+    try:
+        episode_start, _ = parse_episode_range(
+            plan.input_content, default=(1, int(plan.episode_count))
+        )
+        out_path = run_episode_polish(
+            workspace_dir,
+            model=step.model,
+            episode_count=int(plan.episode_count),
+            episode_start=episode_start,
+        )
+    except Exception as exc:
+        step.status = StepStatus.FAILED.value
+        step.judge_feedback = str(exc)
+        save_plan(plan, plan_store_dir)
+        raise
+
+    step.status = StepStatus.COMPLETED.value
+    step.result = str(out_path)
+    meta = workspace_dir / "episodes_fluent_judge.json"
+    if meta.is_file():
+        try:
+            verdict = json.loads(meta.read_text(encoding="utf-8"))
+            step.judge_feedback = str(verdict.get("feedback", "") or "")
+        except Exception:
+            pass
+    plan.current_step_index = max(plan.current_step_index, step.id)
+    save_plan(plan, plan_store_dir)
+    return out_path
+
+
+# ================================== 上面是模块9 ==================================
 
 
 def run_outline_from_candidates(workspace_dir: Path, k: int) -> None:
@@ -474,10 +536,16 @@ def main() -> None:
         type=str,
         default="",
         help=(
-            "产物目录（world_bible.md 等）；默认 agent_workspace，"
+            "中间产物目录（world_bible.md 等）；默认 agent_workspace，"
             "--no-emotion 时默认 agent_workspace_noemo，"
             "--no-reversal 时默认 agent_workspace_norev"
         ),
+    )
+    parser.add_argument(
+        "--output",
+        type=str,
+        default="",
+        help="最终稿文件路径。跑完后把 episodes 复制到这里，父目录不存在会创建。",
     )
     parser.add_argument(
         "--no-emotion",
@@ -608,6 +676,18 @@ def main() -> None:
         plan_store_dir=plan_store_dir,
     )
     print(f"[模块8] episodes -> {episodes_path}")
+
+    fluent_path = run_module9_episode_polish(
+        plan,
+        workspace_dir=workspace_dir,
+        plan_store_dir=plan_store_dir,
+    )
+    print(f"[模块9] {FLUENT_FILENAME} -> {fluent_path}")
+    if args.output:
+        dest = Path(args.output).expanduser()
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(fluent_path, dest)
+        print(f"[输出] {dest}")
 
 
 if __name__ == "__main__":

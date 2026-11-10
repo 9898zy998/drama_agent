@@ -1,0 +1,47 @@
+{
+  "arcs": [
+    {
+      "a_name": "江星夜",
+      "b_name": "江若寒",
+      "start": "深情",
+      "end": "深情"
+    },
+    {
+      "a_name": "江若寒",
+      "b_name": "江星夜",
+      "start": "深情",
+      "end": "深情"
+    },
+    {
+      "a_name": "江星夜",
+      "b_name": "陆川",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "陆川",
+      "b_name": "江星夜",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "江星夜",
+      "b_name": "陆柏然",
+      "start": "确认",
+      "end": "确认"
+    },
+    {
+      "a_name": "陆柏然",
+      "b_name": "江星夜",
+      "start": "确认",
+      "end": "确认"
+    }
+  ],
+  "stage_pairs": [
+    "深情|深情"
+  ],
+  "sample_count": 111,
+  "seed": 203,
+  "rules_path": "/data/flux/zhangruizhi/SKILL/reference_关系提取/关系规则库_聚类.json",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/你藏于星夜_第81-85集/retrieval_emotion.md"
+}

@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "E2【钩子】写能拍出来的动作、来人或台词，不要用「到底」"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/假千金她靠演技成家族团宠_第51-60集/episodes_E1-E10.md"
+}

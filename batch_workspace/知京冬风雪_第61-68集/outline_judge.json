@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密完整，各段旧判断被新事实推翻的反转清晰明确；情感推进由疏离、克制至彻底释怀圆满收尾，钩子卡点与段落承接自然无断裂。\n\n钩子不合格：\n- 第2段结尾「林知允挂断通话，上前一步直视江一平的眼睛：“江一平，你当年冒名顶替、抢夺我十二项原创专利的账，今天该连本带利还了。”」：和上一段同为纯外部危险\n- 第8段结尾「风雪在二人身侧呼啸而过，映着河畔噼啪作响的温暖篝火，二人久久深吻，袁逐风用大衣将她整个人裹在怀里，抵着她的额头沙哑承诺：」：是已收束，不是钩子",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 3,
+  "use_reversal": true,
+  "char_count": 2061,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/知京冬风雪_第61-68集/outline_E1-E10.md"
+}

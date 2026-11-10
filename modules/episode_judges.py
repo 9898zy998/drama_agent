@@ -31,6 +31,22 @@ STAGE_STEP_NAMES = {
 }
 
 
+def scope_text(text: str, episode_count: int) -> str:
+    """prompt 按 10 集一批写成；其它集数时把批次说法换成实际集数，10 集时原样返回。"""
+    n = int(episode_count)
+    if n == 10:
+        return text
+    for old, new in (
+        ("E1-E10", f"E1-E{n}"),
+        ("E1–E10", f"E1–E{n}"),
+        ("共 10 集", f"共 {n} 集"),
+        ("第 10 集（本批末集）", f"第 {n} 集（本批末集）"),
+        ("十集", f"{n}集"),
+    ):
+        text = text.replace(old, new)
+    return text
+
+
 @dataclass(frozen=True)
 class DimensionSpec:
     key: str
@@ -209,13 +225,22 @@ def _clean_fixes(raw: Any) -> dict[int, str]:
 
 
 def evaluate_general(
-    prompt_file: str, *, source: str, output: str, model: str, temperature: float
+    prompt_file: str,
+    *,
+    source: str,
+    output: str,
+    model: str,
+    temperature: float,
+    episode_count: int = 10,
 ) -> dict[str, Any]:
     """总体/忠实度 Judge：fidelity_ok=false 时强制不通过。"""
-    prompt = render_prompt(
-        prompt_file,
-        SOURCE=source.strip() or "（无源材料）",
-        OUTPUT=output.strip() or "（无产出）",
+    prompt = scope_text(
+        render_prompt(
+            prompt_file,
+            SOURCE=source.strip() or "（无源材料）",
+            OUTPUT=output.strip() or "（无产出）",
+        ),
+        episode_count,
     )
     data = _parse_json(call_llm(prompt, model, temperature, tag="general judge"))
     if "done" not in data:
@@ -257,6 +282,7 @@ def evaluate_dimension(
     skill_content: str,
     model: str,
     temperature: float,
+    episode_count: int = 10,
 ) -> dict[str, Any]:
     """单维度语义 Judge：有 episode_fixes 即不通过，分数封顶 JUDGE_PASS_SCORE。"""
     skill_block = (
@@ -277,6 +303,7 @@ def evaluate_dimension(
         OUTPUT=output.strip() or "（无产出）",
         AUDIT_EXAMPLE=AUDIT_EXAMPLE.get((spec.key, stage), _DEFAULT_AUDIT_EXAMPLE),
     )
+    prompt = scope_text(prompt, episode_count)
     data = _parse_json(call_llm(prompt, model, temperature, tag=spec.title))
     if "done" not in data:
         return {
@@ -369,6 +396,7 @@ def run_judge_panel(
     hook_skill: str,
     model: str = DEFAULT_EPISODE_JUDGE_MODEL,
     temperature: float = 0.2,
+    episode_count: int = 10,
 ) -> dict[str, Any]:
     """并发调用总体 Judge 与本阶段的全部维度 Judge，合并为一个 verdict。"""
     skills = {"reversal": reversal_skill, "hook": hook_skill}
@@ -381,6 +409,7 @@ def run_judge_panel(
             output=output,
             model=model,
             temperature=temperature,
+            episode_count=episode_count,
         )
         dim_futures = [
             (
@@ -393,6 +422,7 @@ def run_judge_panel(
                     skill_content=skills.get(spec.skill_kind, ""),
                     model=model,
                     temperature=temperature,
+                    episode_count=episode_count,
                 ),
             )
             for spec in specs

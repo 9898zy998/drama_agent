@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "大纲逻辑严密，各集均包含清晰的反转（建立旧判断再被可见事实推翻），因果链条完整，身体状态与人物动机保持连续。每一段结尾切在悬念兑现前一拍且下一段场景承接自然，情感钩子占比符合要求。\n\n钩子不合格：\n- 第10段结尾「温凝扑到悬崖边缘，低头看见海面上迅速散开一片猩红的血色。」：是已收束，不是钩子；最后一句不是动作、来人或台词",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 98,
+  "round": 4,
+  "use_reversal": true,
+  "char_count": 2607,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/炽爱危局_第61-70集/outline_E1-E10.md"
+}

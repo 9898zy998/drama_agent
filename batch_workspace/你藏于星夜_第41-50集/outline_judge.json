@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果逻辑完整，各集翻转点均有建立与当场打破，各集钩子精准卡在结果兑现前一拍，人物动机与状态连续。\n\n钩子不合格：\n- 第6段结尾「她刚把平板塞回箱底，手机屏幕亮起，酒店值班副总发来紧急语音：“江总，旗舰店出事了，几位核心住客被救护车接走，全是大剂量急」：和上一段同为纯外部危险",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 2,
+  "use_reversal": true,
+  "char_count": 2350,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/你藏于星夜_第41-50集/outline_E1-E10.md"
+}

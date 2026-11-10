@@ -1,0 +1,71 @@
+{
+  "arcs": [
+    {
+      "a_name": "姜枝",
+      "b_name": "宋昭",
+      "start": "排斥",
+      "end": "排斥"
+    },
+    {
+      "a_name": "宋昭",
+      "b_name": "姜枝",
+      "start": "排斥",
+      "end": "排斥"
+    },
+    {
+      "a_name": "谢迟",
+      "b_name": "姜枝",
+      "start": "动心",
+      "end": "动心"
+    },
+    {
+      "a_name": "姜枝",
+      "b_name": "谢迟",
+      "start": "注意",
+      "end": "注意"
+    },
+    {
+      "a_name": "贺政宗",
+      "b_name": "姜枝",
+      "start": "深情",
+      "end": "深情"
+    },
+    {
+      "a_name": "姜枝",
+      "b_name": "贺政宗",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "江落",
+      "b_name": "姜枝",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "姜枝",
+      "b_name": "江落",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "陈总",
+      "b_name": "姜枝",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "姜枝",
+      "b_name": "陈总",
+      "start": "敌对",
+      "end": "敌对"
+    }
+  ],
+  "stage_pairs": [
+    "排斥|排斥"
+  ],
+  "sample_count": 20,
+  "seed": 203,
+  "rules_path": "/data/flux/zhangruizhi/SKILL/reference_关系提取/关系规则库_聚类.json",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/红糖姜汁_第11-20集/retrieval_emotion.md"
+}

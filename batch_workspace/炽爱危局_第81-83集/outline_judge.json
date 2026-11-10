@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "三段大纲连续因果严密，各段均有立足于可见事实的反转（第81集以为要责备实则轻抚发顶、第82集赵董以为大鳄清场实则是特助送钱立威以及助理误判其需逃跑、第83集误会股权是金丝雀枷锁实则是送峰会胸针成全自由），身体状态连续，情感钩子均切在结果兑现前一拍且与角色动机高度契合，逻辑验收通过。\n\n钩子不合格：\n- 第3段结尾「温凝打破心防扑进他怀中，谢之屿垂头吻去她的眼泪，承诺此生再不分离，随即一把将温凝横抱而起，低头吻着她的脖颈缠绵走向卧室。」：和上一段同为承诺或告白",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 3,
+  "use_reversal": true,
+  "char_count": 928,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/炽爱危局_第81-83集/outline_E1-E10.md"
+}

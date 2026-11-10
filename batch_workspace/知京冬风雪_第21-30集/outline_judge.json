@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密，10集逐段对齐且每集均有清晰的事实推翻旧判断的反转设计；身体伤势状态连续，人物动机合理；结尾切点精准停在结果落地前一拍，下一段首句承接自然，情感钩子占比高且符合剧情节奏要求。\n\n钩子不合格：\n- 第2段结尾「林知允僵在原地，低头看着他垂下的眼睫，突然伸手按住他正在解扣子的手背，颤声问：“既然不是同情，你敢现在要我吗？”」：和上一段同为越界",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 98,
+  "round": 3,
+  "use_reversal": true,
+  "char_count": 3019,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/知京冬风雪_第21-30集/outline_E1-E10.md"
+}

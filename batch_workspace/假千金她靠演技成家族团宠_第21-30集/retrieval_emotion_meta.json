@@ -1,0 +1,59 @@
+{
+  "arcs": [
+    {
+      "a_name": "周习微",
+      "b_name": "沈清彦",
+      "start": "动心",
+      "end": "动心"
+    },
+    {
+      "a_name": "沈清彦",
+      "b_name": "周习微",
+      "start": "动心",
+      "end": "动心"
+    },
+    {
+      "a_name": "周习微",
+      "b_name": "叶莹",
+      "start": "注意",
+      "end": "注意"
+    },
+    {
+      "a_name": "叶莹",
+      "b_name": "周习微",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "周习微",
+      "b_name": "顾霜",
+      "start": "注意",
+      "end": "注意"
+    },
+    {
+      "a_name": "顾霜",
+      "b_name": "周习微",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "周习微",
+      "b_name": "唐礼",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "唐礼",
+      "b_name": "周习微",
+      "start": "敌对",
+      "end": "敌对"
+    }
+  ],
+  "stage_pairs": [
+    "动心|动心"
+  ],
+  "sample_count": 27,
+  "seed": 203,
+  "rules_path": "/data/flux/zhangruizhi/SKILL/reference_关系提取/关系规则库_聚类.json",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/假千金她靠演技成家族团宠_第21-30集/retrieval_emotion.md"
+}

@@ -1,0 +1,12 @@
+{
+  "done": true,
+  "score": 95,
+  "feedback": "本轮outline逻辑闭环严密。每一集均包含清晰的认知翻转（如看守以为谢之屿已死、温存知以为温凝会屈服求饶、温存知以为谢之屿会夺枪或求饶等旧判断被推翻），因果链条严丝合缝；角色动机明确，身体状态连续无错位；结尾钩子均卡在动作或台词兑现前一拍，情感钩子占比达标且无单调重复的身体逼近钩子，整体表现优秀。",
+  "hook_problems": 0,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 3,
+  "use_reversal": true,
+  "char_count": 1822,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/炽爱危局_第71-80集/outline_E1-E10.md"
+}

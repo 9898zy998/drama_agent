@@ -1,4 +1,4 @@
-"""模块 7：把 outline 划分到 E1-E10（每集连续叙事 + 【信息差】），并做 Judge 面板迭代。"""
+"""模块 7：把 outline 划分到 E1-En（每集连续叙事 + 【信息差】），并做 Judge 面板迭代。"""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from modules.episode_judges import (
     STAGE_DIVISION,
     call_llm,
     episode_set_issues,
+    scope_text,
     load_skill,
     normalize_markdown,
     run_judge_panel,
@@ -40,6 +41,42 @@ GENERAL_JUDGE_PROMPT = "judges/07_division_logic.md"
 DEFAULT_MAX_JUDGE_RETRIES = 3
 FORBIDDEN_FIELDS = ("【正文】", "【反转】", "【钩子】")
 INFO_GAP_ITEMS = ("信息差互动", "钩子信息差")
+HALF_LINE_ENDINGS = ("——", "…")
+CLOSING_QUOTES = "”」』\"'"
+CUT_MARK = "〔切点〕"
+
+
+def _ends_half_line(body: str) -> bool:
+    narrative = body.split("【信息差】", 1)[0].rstrip().rstrip(CLOSING_QUOTES).rstrip()
+    return narrative.endswith(HALF_LINE_ENDINGS)
+
+
+def half_line_issues(episodes: dict[int, str], episode_count: int) -> list[str]:
+    """台词半句切是受限手法：每 5 集最多 1 集（至少允许 1 集），且不能相邻。"""
+    cut = [n for n in range(1, episode_count + 1) if n in episodes and _ends_half_line(episodes[n])]
+    limit = max(1, episode_count // 5)
+    issues = []
+    if len(cut) > limit:
+        issues.append(
+            f"集尾台词半句切用了 {len(cut)} 集（E{'、E'.join(map(str, cut))}），最多 {limit} 集；"
+            "其余集尾改成完整动作、完整说出的台词或人物现身"
+        )
+    adjacent = [f"E{a}/E{b}" for a, b in zip(cut, cut[1:]) if b == a + 1]
+    if adjacent:
+        issues.append(f"相邻两集都用台词半句切：{'、'.join(adjacent)}")
+    return issues
+
+
+def flatten_outline(outline: str) -> str:
+    """去掉 outline 的分段，段尾钩子句后标 CUT_MARK。
+
+    分段是按集写的，留着会让划分照段落一段切一集，密度无法平铺；段尾句是写好的钩子，标出来供优先切。
+    """
+    lines = [line.strip() for line in outline.splitlines()]
+    title = [line for line in lines if line.startswith("#")]
+    paragraphs = [line for line in lines if line and not line.startswith("#")]
+    body = "".join(p + CUT_MARK for p in paragraphs[:-1]) + "".join(paragraphs[-1:])
+    return "\n\n".join([*title, body]) if body else outline
 
 
 def build_division_worker_prompt(
@@ -70,7 +107,7 @@ def build_division_worker_prompt(
 def check_division_structure(
     text: str, episode_count: int = DEFAULT_EPISODE_COUNT
 ) -> list[str]:
-    """程序化硬检查：恰好 E1-En，每集有完整【信息差】且不按正文/反转/钩子分条。"""
+    """程序化硬检查：恰好 E1-En，每集有完整【信息差】、不按正文/反转/钩子分条，台词半句切不超限。"""
     episodes = split_episodes(text)
     issues = episode_set_issues(episodes, episode_count)
     for n in range(1, episode_count + 1):
@@ -86,6 +123,7 @@ def check_division_structure(
         forbidden = [f for f in FORBIDDEN_FIELDS if f in body]
         if forbidden:
             issues.append(f"E{n} 不得按正文/反转/钩子分条，出现了：{'、'.join(forbidden)}")
+    issues.extend(half_line_issues(episodes, episode_count))
     return issues
 
 
@@ -124,7 +162,8 @@ def run_division(
 
     reversal_skill = load_skill(REVERSAL_SKILL_PATH)
     hook_skill = load_skill(HOOK_SKILL_PATH)
-    source = f"### 批次大纲 {OUTLINE_FILENAME}\n{texts[OUTLINE_FILENAME].strip()}"
+    outline = flatten_outline(texts[OUTLINE_FILENAME])
+    source = f"### 批次大纲 {OUTLINE_FILENAME}\n{outline.strip()}"
 
     previous = ""
     feedback = ""
@@ -133,17 +172,17 @@ def run_division(
 
     attempts = max(1, int(max_retries))
     for round_idx in range(attempts):
-        worker_prompt = build_division_worker_prompt(
+        worker_prompt = scope_text(build_division_worker_prompt(
             worldview=worldview,
             world_bible=world_bible,
             character_bible=texts[CHARACTER_BIBLE_FILENAME],
             story_plan=texts[STORY_PLAN_FILENAME],
-            outline=texts[OUTLINE_FILENAME],
+            outline=outline,
             previous_output=previous,
             feedback=feedback,
-        )
+        ), episode_count)
         raw = call_llm(worker_prompt, model, temperature, tag="division")
-        body = normalize_markdown(raw, "division_E1-E10")
+        body = normalize_markdown(raw, f"division_E1-E{episode_count}").replace(CUT_MARK, "")
         previous = body
 
         structure_issues = check_division_structure(body, episode_count)
@@ -164,6 +203,7 @@ def run_division(
                 hook_skill=hook_skill,
                 model=judge_model,
                 temperature=judge_temperature,
+                episode_count=episode_count,
             )
         logger.info(
             "division judge round=%s done=%s score=%s structure_issues=%s",

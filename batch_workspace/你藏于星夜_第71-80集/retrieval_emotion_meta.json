@@ -1,0 +1,47 @@
+{
+  "arcs": [
+    {
+      "a_name": "江星夜",
+      "b_name": "江若寒",
+      "start": "疏离",
+      "end": "疏离"
+    },
+    {
+      "a_name": "江若寒",
+      "b_name": "江星夜",
+      "start": "深情",
+      "end": "深情"
+    },
+    {
+      "a_name": "江星夜",
+      "b_name": "陆川",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "陆川",
+      "b_name": "江星夜",
+      "start": "在意",
+      "end": "在意"
+    },
+    {
+      "a_name": "江若寒",
+      "b_name": "陆川",
+      "start": "确认",
+      "end": "确认"
+    },
+    {
+      "a_name": "陆川",
+      "b_name": "江若寒",
+      "start": "确认",
+      "end": "确认"
+    }
+  ],
+  "stage_pairs": [
+    "疏离|深情"
+  ],
+  "sample_count": 39,
+  "seed": 203,
+  "rules_path": "/data/flux/zhangruizhi/SKILL/reference_关系提取/关系规则库_聚类.json",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/你藏于星夜_第71-80集/retrieval_emotion.md"
+}

@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "大纲逻辑严密，每集均有清晰的事实反转（如名媛以为可驱逐周习微被沈清彦当场反泼、沈老太太苛刻条款被专业推演打动、唐礼以为苏醒实为肌阵挛但催醒素生效等），各段结尾卡在结果落地前一拍，因果连续且人物行动符合动机分寸，情感钩子占比达标，符合验收标准。\n\n钩子不合格：\n- 第9段结尾「周习微得体微笑应下，刚要拉开椅子，顾霜为了细聊接下来的安排，心情大好地站起身，伸手拉开身前那张垫着厚实绣花软垫的檀木椅，」：和上一段同为越界",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 3,
+  "use_reversal": true,
+  "char_count": 2775,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/假千金她靠演技成家族团宠_第21-30集/outline_E1-E10.md"
+}

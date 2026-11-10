@@ -1,0 +1,35 @@
+{
+  "arcs": [
+    {
+      "a_name": "江肆野",
+      "b_name": "随茉",
+      "start": "动心",
+      "end": "动心"
+    },
+    {
+      "a_name": "随茉",
+      "b_name": "江肆野",
+      "start": "动心",
+      "end": "动心"
+    },
+    {
+      "a_name": "江宴礼",
+      "b_name": "随愿",
+      "start": "深情",
+      "end": "深情"
+    },
+    {
+      "a_name": "随愿",
+      "b_name": "江宴礼",
+      "start": "动心",
+      "end": "动心"
+    }
+  ],
+  "stage_pairs": [
+    "动心|动心"
+  ],
+  "sample_count": 27,
+  "seed": 203,
+  "rules_path": "/data/flux/zhangruizhi/SKILL/reference_关系提取/关系规则库_聚类.json",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/姐姐结婚后，我被姐夫他弟宠上天_第11-20集/retrieval_emotion.md"
+}

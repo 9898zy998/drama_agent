@@ -3,14 +3,14 @@
     {
       "a_name": "温凝",
       "b_name": "谢之屿",
-      "start": "注意",
-      "end": "注意"
+      "start": "在意",
+      "end": "在意"
     },
     {
       "a_name": "谢之屿",
       "b_name": "温凝",
-      "start": "注意",
-      "end": "注意"
+      "start": "在意",
+      "end": "在意"
     },
     {
       "a_name": "温凝",
@@ -23,22 +23,10 @@
       "b_name": "温凝",
       "start": "敌对",
       "end": "敌对"
-    },
-    {
-      "a_name": "谢之屿",
-      "b_name": "何芝",
-      "start": "敌对",
-      "end": "敌对"
-    },
-    {
-      "a_name": "何芝",
-      "b_name": "谢之屿",
-      "start": "敌对",
-      "end": "敌对"
     }
   ],
   "stage_pairs": [
-    "注意|注意"
+    "在意|在意"
   ],
   "sample_count": 20,
   "seed": 203,

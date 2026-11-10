@@ -1,0 +1,12 @@
+{
+  "done": true,
+  "score": 95,
+  "feedback": "因果逻辑严密，每集卡点与钩子设置精准有效，均切在结果落地前一拍，人物动机分寸得当且身体状态连续，情感递进符合大纲预期。",
+  "hook_problems": 0,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 5,
+  "use_reversal": false,
+  "char_count": 1945,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev/知京冬风雪_第1-10集/outline_E1-E10.md"
+}

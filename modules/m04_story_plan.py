@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from modules.m01_plan import DEFAULT_STORY_PLAN_MODEL
+from modules.m01_plan import DEFAULT_STORY_PLAN_JUDGE_MODEL, DEFAULT_STORY_PLAN_MODEL
 from modules.m02b_world_reversal import load_world_bible
 from prompt_loader import render_prompt
 

@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果逻辑完整严密，各段均具备成立的反转（旧判断被当场事实推翻）；人物分寸、动机符合人设与此刻目标；伤处照料与身体状态连续；每段结尾均卡在结果兑现前一拍且在下一段紧密接住；情感钩子占比达80%，整体节奏把控优秀。\n\n钩子不合格：\n- 第10段结尾「温凝一把推开谢之屿阻拦的手臂，视线死死定在墙壁正中央那张被红笔圈透的照片上。」：和上一段同为真相线索",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 5,
+  "use_reversal": true,
+  "char_count": 2892,
+  "output": "batch_workspace_one/炽爱危局_第1-10集/outline_E1-E10.md"
+}

@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果链条严密，逐集对齐均包含“预期/事实”的反转构建。结尾钩子大多收在动作未落或台词未答的关键一拍，下一段首句承接自然，情感推进与动作线契合。\n\n钩子不合格：\n- 第7段结尾「谢之屿站在原地未动，温存知径直走向客厅，谢之屿却突然从口袋里掏出手机，屏幕上正闪烁着温凝定位急速离开温宅的红色警报。」：最后一句不是动作、来人或台词\n- 第8段结尾「谢之屿抓起外套拉开越野车门，踩死油门紧追着前方漆黑雨幕里的红色车尾灯。」：和上一段同为纯外部危险",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 98,
+  "round": 2,
+  "use_reversal": true,
+  "char_count": 2498,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/炽爱危局_第11-20集/outline_E1-E10.md"
+}

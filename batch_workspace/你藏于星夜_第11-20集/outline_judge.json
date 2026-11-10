@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密，连续因果与动机逻辑自然成立。每一段均包含认知或事实层面的反转（推翻了旧判断），身体状态与伤病描写连续合理。各段切钩均落在动作或台词兑现前一拍，且场景承接连贯，人物分寸感强，情感钩子占比高，整体质量优秀。\n\n钩子不合格：\n- 第7段结尾「江星夜翻开第一页，上面手写着全部核心系统的底层密码，末尾写着一行字：“所有权限已归还江星夜。”」：最后一句不是动作、来人或台词",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 98,
+  "round": 3,
+  "use_reversal": true,
+  "char_count": 2151,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/你藏于星夜_第11-20集/outline_E1-E10.md"
+}

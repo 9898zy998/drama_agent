@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 100,
+  "feedback": "各集因果连续严密，人物行动动机明确且符合人设与感情阶段。每一集均包含清晰的反转（如宋昭以为长辈能撑腰却反遭掌掴、姜枝以为谢迟要索取交换条件却得到深情拥护、宋昭试图用合照吊坠挽回却暴露江落签名等）。段落结尾均卡在动作或台词兑现前一拍，下一段场景承接自然，情感钩子占比充足，整体逻辑严谨合格。\n\n钩子不合格：\n- 第10段结尾「姜枝旋身回眸，在飘雪中收住脚步，笑着对他伸出手：“谢迟，你不过来吗？”」：是已收束，不是钩子",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 3,
+  "use_reversal": true,
+  "char_count": 2019,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/红糖姜汁_第41-50集/outline_E1-E10.md"
+}

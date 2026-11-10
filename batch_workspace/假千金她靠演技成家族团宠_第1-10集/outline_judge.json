@@ -1,0 +1,12 @@
+{
+  "done": true,
+  "score": 95,
+  "feedback": "大纲逻辑严密，因果链条清晰完整。每集均包含成立的旧判断被可见事实推翻的反转（如第1集以为买凶却见医生排班表、第2集唐礼以为她退缩却见硬闯、第3集顾霜以为她拒吃却见连咽三口、第4集叶知秋从戒备到动容转增、第5集顾霜以为得逞却被戳穿急件章破绽、第6集以为争家产实则被甩出转账实锤、第8集以为诈供却突发来人包围等）。各集钩子精准切在结果兑现前一拍，人物动机分寸合理，未提前泄露禁写内容，整体结构合格。",
+  "hook_problems": 0,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "round": 3,
+  "use_reversal": true,
+  "char_count": 1924,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace/假千金她靠演技成家族团宠_第1-10集/outline_E1-E10.md"
+}
