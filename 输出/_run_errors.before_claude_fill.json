@@ -1,0 +1,327 @@
+[
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "你藏于星夜_第1-10集.md",
+    "错误": "3次输出均未通过校验：request_id:22e304fb9d80ec9d335348bc8ab98239_1792408943593\n\"{\\\"ibrain_request_id\\\":\\\"2c32fa343cf049b597e21abedd01b648\\\",\\\"created\\\":1792408943,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"2cfc9b91-e450-4b13-9b18-33718f1e8f9e\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "你藏于星夜_第11-20集.md",
+    "错误": "3次输出均未通过校验：request_id:c0512ae4f5d896f65858f438063777cc_1792408943960\n\"{\\\"ibrain_request_id\\\":\\\"1723c5fa3aae45a18ed04d7ee95f0a72\\\",\\\"created\\\":1792408944,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"7c40a04f-3887-4820-89be-aae94e5c405d\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "你藏于星夜_第21-30集.md",
+    "错误": "3次输出均未通过校验：request_id:0695541c604027d3d944c02ee6ba23ad_1792408950393\n\"{\\\"ibrain_request_id\\\":\\\"65c3af4ec4cf41b497867bf135681f11\\\",\\\"created\\\":1792408950,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"944192e4-ae29-44b4-a101-1f5604d69e6e\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "你藏于星夜_第31-40集.md",
+    "错误": "3次输出均未通过校验：request_id:1353b1e5b6d16d0813f7adc50d285220_1792409643424\n\"{\\\"ibrain_request_id\\\":\\\"1e453e1d62914aa78c2f1391555e4f53\\\",\\\"created\\\":1792409643,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"92a6e23d-8dc7-4744-afc7-79e0ff70524b\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "你藏于星夜_第41-50集.md",
+    "错误": "3次输出均未通过校验：request_id:abaa928222d866e39fa6cbee1f014712_1792410337879\n\"{\\\"ibrain_request_id\\\":\\\"8dca4457b231449db5589fb867cc9129\\\",\\\"created\\\":1792410338,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"de9ef4cf-e9b2-4d80-aa81-a5f81cb5634a\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "你藏于星夜_第1-10集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "你藏于星夜_第11-20集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "你藏于星夜_第21-30集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "你藏于星夜_第51-60集.md",
+    "错误": "3次输出均未通过校验：request_id:adf2d6b68ca03d41ff9e4efc56584eb2_1792410716804\n\"{\\\"ibrain_request_id\\\":\\\"64aa7a3dc72244c084f43ffefe5c18ae\\\",\\\"created\\\":1792410717,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"ecf101b0-a738-43e2-8ae0-3afae0d34b5d\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "你藏于星夜_第61-70集.md",
+    "错误": "3次输出均未通过校验：request_id:18fa5db1b8855c51e55931fe7e1f806d_1792410723296\n\"{\\\"ibrain_request_id\\\":\\\"7b8c2c86abb84dbda26a402eb19eac8a\\\",\\\"created\\\":1792410723,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"96540509-40ec-4f1e-b381-fc426a47e4db\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "你藏于星夜_第71-80集.md",
+    "错误": "3次输出均未通过校验：request_id:1b0f6305e8d4e8e4aaf5d99bc28755ff_1792410730133\n\"{\\\"ibrain_request_id\\\":\\\"5bf00dd715e84517a283258ecd4bce39\\\",\\\"created\\\":1792410730,\\\"model\\\":\\\"Deepseek-v4-flash-al\\\",\\\"id\\\":\\\"2bdf603e-42ee-42d5-ac45-143731719109\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "你藏于星夜_第81-85集.md",
+    "错误": "3次输出均未通过校验：request_id:5c712b62b9971adf75b867cf94980af6_1792410736798\n\"{\\\"ibrain_request_id\\\":\\\"2f1696bb7c0444d59c76e7b5d03925e3\\\",\\\"created\\\":1792410736,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"8603ccfa-a874-49c4-becd-158859f37102\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "假千金她靠演技成家族团宠_第1-10集.md",
+    "错误": "3次输出均未通过校验：request_id:bebcafad2f1ccd994e5e6c737cb992fb_1792410790977\n\"{\\\"ibrain_request_id\\\":\\\"624c046480c946bd9ff358bc4c1dc7b4\\\",\\\"created\\\":1792410791,\\\"model\\\":\\\"Deepseek-v4-flash-al\\\",\\\"id\\\":\\\"f06ad1e3-3804-4c14-8a82-9bba3a7057bd\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "假千金她靠演技成家族团宠_第11-20集.md",
+    "错误": "3次输出均未通过校验：request_id:02faf4ecb367ff9a67ede1bba521f24e_1792411406254\n\"{\\\"ibrain_request_id\\\":\\\"fe75aa2e9f074911b15cb7656475289b\\\",\\\"created\\\":1792411406,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"0f4da1a7-85e1-47cb-b0ee-2df0466827b1\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "假千金她靠演技成家族团宠_第21-30集.md",
+    "错误": "3次输出均未通过校验：request_id:67025c559ca91289322c4e8aa81f4b94_1792411413171\n\"{\\\"ibrain_request_id\\\":\\\"b624d74eb9d44668a4797a54a6801aa3\\\",\\\"created\\\":1792411413,\\\"model\\\":\\\"Deepseek-v4-flash-al\\\",\\\"id\\\":\\\"e19c344f-8110-4a0b-b2ae-788422fb88a6\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "假千金她靠演技成家族团宠_第31-40集.md",
+    "错误": "3次输出均未通过校验：request_id:71ed43e2992000529161f618c5f8281e_1792411419348\n\"{\\\"ibrain_request_id\\\":\\\"568bfac2613d44a283134d948a9e29e5\\\",\\\"created\\\":1792411419,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"57aa4f63-0ac2-4345-b4e3-4e007f8e5e7d\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "假千金她靠演技成家族团宠_第41-50集.md",
+    "错误": "3次输出均未通过校验：request_id:cb533cb5ad8a506dbba8d1dcf05ce74b_1792411426348\n\"{\\\"ibrain_request_id\\\":\\\"43197570f5574d04ac2ca314299cb45e\\\",\\\"created\\\":1792411426,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"5fa8658a-a8b4-4a7e-ac16-7dcfbf27d691\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "假千金她靠演技成家族团宠_第51-60集.md",
+    "错误": "3次输出均未通过校验：request_id:4e8334ec0af8c18c9df419b882d06d3e_1792411432688\n\"{\\\"ibrain_request_id\\\":\\\"6fab898ef662416a8f1c377e751ea5dc\\\",\\\"created\\\":1792411433,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"b6371413-97cc-4e18-a9a7-b34c1222d91a\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "假千金她靠演技成家族团宠_第61-70集.md",
+    "错误": "3次输出均未通过校验：request_id:dad1eb1d8c91d04712de380b62dcbc01_1792411480984\n\"{\\\"ibrain_request_id\\\":\\\"cd48b90323564a368d573c73c5c7c8bd\\\",\\\"created\\\":1792411481,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"5f720044-01f9-49e3-9936-74cbc69fd0d8\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "假千金她靠演技成家族团宠_第71-79集.md",
+    "错误": "3次输出均未通过校验：request_id:87b0cec3ec8972a9b40bc096c27647d3_1792411487281\n\"{\\\"ibrain_request_id\\\":\\\"a206c78d426047eca415d83eca97687b\\\",\\\"created\\\":1792411487,\\\"model\\\":\\\"Deepseek-v4-flash-al\\\",\\\"id\\\":\\\"cf765e83-6ce9-4f8d-b754-1f32fb311f70\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第1-10集.md",
+    "错误": "3次输出均未通过校验：request_id:6a399968676d233ffe950e053b4025af_1792411493703\n\"{\\\"ibrain_request_id\\\":\\\"cc50ba138cd94093a64b1b6b679a4323\\\",\\\"created\\\":1792411493,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"24ab657b-139d-462f-97de-81793973066e\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "你藏于星夜_第51-60集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第11-20集.md",
+    "错误": "3次输出均未通过校验：request_id:a197403adada20b6d993435d9fa78fd5_1792412117802\n\"{\\\"ibrain_request_id\\\":\\\"b498cfb65d4843c2bd4f3f2b1c4ee7d9\\\",\\\"created\\\":1792412118,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"6b12792c-d843-406b-9f64-0e8d55fb16d4\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第21-30集.md",
+    "错误": "3次输出均未通过校验：request_id:5ac2af2c0db74f5d6c34aaf468159f08_1792412124292\n\"{\\\"ibrain_request_id\\\":\\\"7cc316b3ecad479f88c839a0d230f9ee\\\",\\\"created\\\":1792412124,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"388fc1f7-297d-4654-bb8f-679522d15e73\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第31-40集.md",
+    "错误": "3次输出均未通过校验：request_id:a3d137b1f393a419e0137f6279bd70fd_1792412130536\n\"{\\\"ibrain_request_id\\\":\\\"6320315ecfb44877a82d7068851dff1e\\\",\\\"created\\\":1792412130,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"b3a71c4b-4ba2-4f84-bf31-2834143d9b94\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "假千金她靠演技成家族团宠_第1-10集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第41-50集.md",
+    "错误": "3次输出均未通过校验：request_id:2be1cfca049674f73107a02abfe2aef8_1792412518175\n\"{\\\"ibrain_request_id\\\":\\\"b805f03039b74d9da437202d3010ec4e\\\",\\\"created\\\":1792412518,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"7c099b6a-90fe-4d22-b977-49f4ba25ab4a\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第51-60集.md",
+    "错误": "3次输出均未通过校验：request_id:901f75a2de5da312acbc256686d6d670_1792412524553\n\"{\\\"ibrain_request_id\\\":\\\"32bae1e5e05441e78d24033d6b29fae1\\\",\\\"created\\\":1792412524,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"f71d6fa5-7224-4989-adff-fb7bfce93839\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第61-70集.md",
+    "错误": "3次输出均未通过校验：request_id:3858d6e4ab055a6a2564ce1b2d32545d_1792412530986\n\"{\\\"ibrain_request_id\\\":\\\"d033dfdbe5124ebc875c0a80a8af0816\\\",\\\"created\\\":1792412531,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"53684cb4-93f0-4c2d-9598-fe3ed6e71d3a\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第71-77集.md",
+    "错误": "3次输出均未通过校验：request_id:1bb5e432d316cd15b629e12054ee00ff_1792412537266\n\"{\\\"ibrain_request_id\\\":\\\"2d7362d34d0b408a9135ec62006f4348\\\",\\\"created\\\":1792412537,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"0c14ff4a-c29f-404f-951c-769cd42fe87b\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "炽爱危局_第1-10集.md",
+    "错误": "3次输出均未通过校验：request_id:84ea363352fee1531160de4dbd8e6d8d_1792412543940\n\"{\\\"ibrain_request_id\\\":\\\"3c20225323f64ff5b9a4d7a22db3d457\\\",\\\"created\\\":1792412544,\\\"model\\\":\\\"Deepseek-v4-flash-al\\\",\\\"id\\\":\\\"3087c3cc-e0c7-4d9c-a744-077142abe70c\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "炽爱危局_第11-20集.md",
+    "错误": "3次输出均未通过校验：request_id:430057a0ee3af97cf38c596834f56286_1792412550364\n\"{\\\"ibrain_request_id\\\":\\\"f39fe9c6e80d4db89937719a3cc29e7a\\\",\\\"created\\\":1792412550,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"24a6596d-7a3b-44f0-a950-e7c5e67ddaa9\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "炽爱危局_第21-30集.md",
+    "错误": "3次输出均未通过校验：request_id:7825e09d6f2a7750f2a1fd97e289566b_1792412556688\n\"{\\\"ibrain_request_id\\\":\\\"4829f2ae308b40d583e914fa0fa63846\\\",\\\"created\\\":1792412556,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"deb08601-d1e2-4b6f-a697-417b0129c7e6\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "假千金她靠演技成家族团宠_第61-70集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "炽爱危局_第31-40集.md",
+    "错误": "3次输出均未通过校验：request_id:ccf70d15db776f57e702848228e7b1e3_1792413214632\n\"{\\\"ibrain_request_id\\\":\\\"ae3236e58df2451d8ff3db30b82334a9\\\",\\\"created\\\":1792413214,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"e66630e2-cfbf-4862-b69d-cbf1e454ae28\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "炽爱危局_第41-50集.md",
+    "错误": "3次输出均未通过校验：request_id:c0b029b19e069778d6b090c465e7cabb_1792413221296\n\"{\\\"ibrain_request_id\\\":\\\"161590789e56472cb9e398b8b09412fd\\\",\\\"created\\\":1792413221,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"928d0b3c-38fb-4333-a592-8a214d529b49\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "炽爱危局_第51-60集.md",
+    "错误": "3次输出均未通过校验：request_id:efb9aa32041d75308f6b494e83c78b6e_1792413228412\n\"{\\\"ibrain_request_id\\\":\\\"d0125e0d70e749db8e0bc04b48f67863\\\",\\\"created\\\":1792413228,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"61106c84-bc80-4170-aeec-4e149f34358b\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "炽爱危局_第61-70集.md",
+    "错误": "3次输出均未通过校验：request_id:dd7f887ff6acca922e5161f126eac978_1792413235314\n\"{\\\"ibrain_request_id\\\":\\\"3af89a750a264158a86506995e383d05\\\",\\\"created\\\":1792413235,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"f8c24ac3-a1e6-49de-808f-dce73a535eef\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第11-20集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "炽爱危局_第71-80集.md",
+    "错误": "3次输出均未通过校验：request_id:882daad741b90165bef141b30b33a53d_1792413274550\n\"{\\\"ibrain_request_id\\\":\\\"5425d1dadc564a799503d31be5b22ab1\\\",\\\"created\\\":1792413274,\\\"model\\\":\\\"Deepseek-v4-flash-al\\\",\\\"id\\\":\\\"b2b0eeca-b351-4b11-a608-08fa620ebcb8\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "炽爱危局_第81-83集.md",
+    "错误": "3次输出均未通过校验：request_id:c722f17f286fd60dfd0aa8e3dfa7113f_1792413280799\n\"{\\\"ibrain_request_id\\\":\\\"caa9e747e346423a955e4c8018b721f7\\\",\\\"created\\\":1792413281,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"1ab6f570-80cc-476b-b23c-12db9dc8327f\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "知京冬风雪_第1-10集.md",
+    "错误": "3次输出均未通过校验：request_id:b348639adcfc5b51e174bc6dd7ffbc25_1792413514772\n\"{\\\"ibrain_request_id\\\":\\\"8914d7dee4544afba41025f17711fe72\\\",\\\"created\\\":1792413514,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"3e9f8b52-5759-41c2-bd31-882cb530db42\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "知京冬风雪_第11-20集.md",
+    "错误": "3次输出均未通过校验：request_id:806494be76871ef80001e28c6440ddca_1792413521496\n\"{\\\"ibrain_request_id\\\":\\\"f1d0c14aa0974f8bbf0ce699981bb227\\\",\\\"created\\\":1792413521,\\\"model\\\":\\\"Deepseek-v4-flash-al\\\",\\\"id\\\":\\\"e9c3545b-9efa-4a28-8ae1-2776c3cef21d\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "炽爱危局_第31-40集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "知京冬风雪_第21-30集.md",
+    "错误": "3次输出均未通过校验：request_id:9bb91d5fa06c086e69d1dcf57f12fc42_1792414336854\n\"{\\\"ibrain_request_id\\\":\\\"cc795c4e247446a48f58f19dbbf0ef70\\\",\\\"created\\\":1792414337,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"18f3eedd-a47e-478c-919a-dcfaac33bca3\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "知京冬风雪_第31-40集.md",
+    "错误": "3次输出均未通过校验：request_id:032e0fba03860e4a1eaa66f446a26d2f_1792414802900\n\"{\\\"ibrain_request_id\\\":\\\"73ec39c8a4cf47c682b63b92d5402cf0\\\",\\\"created\\\":1792414803,\\\"model\\\":\\\"Deepseek-v4-flash-al\\\",\\\"id\\\":\\\"a8beb120-6428-445f-bdfe-f28b3a9e39cc\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "炽爱危局_第71-80集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "知京冬风雪_第41-50集.md",
+    "错误": "3次输出均未通过校验：request_id:005bee41311a14e3c372503844097382_1792415014826\n\"{\\\"ibrain_request_id\\\":\\\"529dcabec5f947efbf424869a8b14320\\\",\\\"created\\\":1792415015,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"1977bb86-8105-4408-8620-082ea30127f6\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "知京冬风雪_第51-60集.md",
+    "错误": "3次输出均未通过校验：request_id:f7f852dadd164972688b377d0ec49e80_1792415026667\n\"{\\\"ibrain_request_id\\\":\\\"c47adce649f84f42a5a70793ae4aa9e2\\\",\\\"created\\\":1792415026,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"fadcb8e2-17af-4e31-b850-37f609b06856\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "知京冬风雪_第1-10集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "知京冬风雪_第61-68集.md",
+    "错误": "3次输出均未通过校验：request_id:5361dae5a14a4c79e36d8203a601abe1_1792415060540\n\"{\\\"ibrain_request_id\\\":\\\"61fedfeb27b6405e9f70ededa760493b\\\",\\\"created\\\":1792415060,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"4d19ba9d-997f-4c3c-8d88-22f58415e46b\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "红糖姜汁_第1-10集.md",
+    "错误": "3次输出均未通过校验：request_id:c8dd34531b6f2e120c26c29ab104a09c_1792415116119\n\"{\\\"ibrain_request_id\\\":\\\"5464269073144cfcb8905668a9c3f702\\\",\\\"created\\\":1792415116,\\\"model\\\":\\\"Deepseek-v4-flash-al\\\",\\\"id\\\":\\\"4b725055-cbe5-4741-b119-42096703abe9\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "红糖姜汁_第11-20集.md",
+    "错误": "3次输出均未通过校验：request_id:88da84435e0c30ab099055f404f063a9_1792415211700\n\"{\\\"ibrain_request_id\\\":\\\"68c2365daf7e48b6b9aee1c6bcaf4e0f\\\",\\\"created\\\":1792415211,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"13153e22-31c5-4c9f-8fef-0af2bc087f1c\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "红糖姜汁_第21-30集.md",
+    "错误": "3次输出均未通过校验：request_id:bbd9329babcaf027e9b4ccd49f6ff199_1792416312699\n\"{\\\"ibrain_request_id\\\":\\\"5bcaaf4ffcd04cd0990b412baf9790bc\\\",\\\"created\\\":1792416312,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"c4694b78-71a7-4931-bbab-f6392cc41ccf\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "红糖姜汁_第31-40集.md",
+    "错误": "3次输出均未通过校验：request_id:a999db4abd5ac7127fd9a059a28a94fa_1792416495586\n\"{\\\"ibrain_request_id\\\":\\\"3129949933d3404ea5bb7a0c923880e3\\\",\\\"created\\\":1792416495,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"ab266e88-a341-4a64-b14c-8ae98f38af5b\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "知京冬风雪_第41-50集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "红糖姜汁_第41-50集.md",
+    "错误": "3次输出均未通过校验：request_id:53775cd8dbc1b0f20bb078d9a7cd7b63_1792416583696\n\"{\\\"ibrain_request_id\\\":\\\"ae504013972145958271fec6daeb54f5\\\",\\\"created\\\":1792416583,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"3536cf42-22a5-4bee-ac94-2f4546820991\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "红糖姜汁_第51-60集.md",
+    "错误": "3次输出均未通过校验：request_id:c1afef9fd45b09220c938fc94c1f18d1_1792416590248\n\"{\\\"ibrain_request_id\\\":\\\"63f0aef81d7d405bb99ef5106afa1add\\\",\\\"created\\\":1792416590,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"fb7f4e2c-fca5-443a-a7cb-9e357dc21824\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "红糖姜汁_第1-10集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "红糖姜汁_第61-70集.md",
+    "错误": "3次输出均未通过校验：request_id:d4694de8ebd044aa719743559c4f711e_1792416842471\n\"{\\\"ibrain_request_id\\\":\\\"8541342a23ca4703bde710f10cdf6877\\\",\\\"created\\\":1792416842,\\\"model\\\":\\\"Deepseek-v4-flash-al\\\",\\\"id\\\":\\\"d8094de4-511e-403e-96dd-537d8ba114d1\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "红糖姜汁_第71-80集.md",
+    "错误": "3次输出均未通过校验：request_id:0bb38049198f0a5b1a30cd86a6522329_1792417007466\n\"{\\\"ibrain_request_id\\\":\\\"d314a317a6ba480fac9ea0f8a62d39af\\\",\\\"created\\\":1792417007,\\\"model\\\":\\\"Deepseek-v4-flash-al\\\",\\\"id\\\":\\\"5f4df633-55d4-4418-a3da-416ae88cb783\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "deepseek-v4-flash",
+    "文件": "红糖姜汁_第81-83集.md",
+    "错误": "3次输出均未通过校验：request_id:4fc3281b0ecd6b67f0075d1f82253004_1792417045255\n\"{\\\"ibrain_request_id\\\":\\\"2d774c678f5b4f8c865838bc0ee5dbf0\\\",\\\"created\\\":1792417045,\\\"model\\\":\\\"DeepSeek-V4-Flash-bd\\\",\\\"id\\\":\\\"ae06444c-19bb-4446-be49-02203808c771\\\",\\\"choices\\\":[{\\\"delta\\\":{\\\"content\\\":\\\"\\\"},\\\"index\\\":0}],\\\"error\\\":{\\\"msg\\\":\\\"请求错误，请稍后重试\\\",\\\"code\\\":1},\\\"object\\\":\\\"chat.completion.chunk\\\"}\""
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "红糖姜汁_第51-60集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "红糖姜汁_第61-70集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  },
+  {
+    "模型": "claude-4.6-opus-qiniu",
+    "文件": "红糖姜汁_第71-80集.md",
+    "错误": "3次输出均未通过校验：Connection error."
+  }
+]
