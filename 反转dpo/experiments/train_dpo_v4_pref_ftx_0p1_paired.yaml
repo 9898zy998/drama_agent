@@ -1,0 +1,37 @@
+# 两种正例约束的配对实验。请使用同一个已加入 pref_chosen_drop 的 LlamaFactory。
+model_name_or_path: "/data/flux/zhangruizhi/Agent数据集/反转dpo/saves/qwen3_8_27b/full/sft_v4"
+trust_remote_code: true
+
+stage: dpo
+do_train: true
+finetuning_type: full
+deepspeed: examples/deepspeed/ds_z3_offload_config.json
+pref_beta: 0.1
+pref_loss: sigmoid
+pref_ftx: 0.1
+pref_chosen_drop: 0.0
+
+dataset: dpo_reversal_v4_gemini
+template: qwen3_8
+enable_thinking: false
+cutoff_len: 2048
+max_samples: 10000
+preprocessing_num_workers: 16
+dataloader_num_workers: 4
+
+output_dir: "/data/flux/zhangruizhi/Agent数据集/反转dpo/saves/qwen3_8_27b/full/dpo_v4_pref_ftx_0p1_paired"
+logging_steps: 5
+save_steps: 100
+plot_loss: true
+overwrite_output_dir: false
+save_only_model: true
+report_to: "none"
+
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 8
+learning_rate: 5.0e-6
+num_train_epochs: 3.0
+lr_scheduler_type: cosine
+warmup_ratio: 0.1
+bf16: true
+ddp_timeout: 180000000
