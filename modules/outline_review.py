@@ -43,7 +43,10 @@ REVIEW_ACTION_SCHEMA = {
         _action_schema("patch_segment", {
             **_ISSUE_FIELDS,
             "before": {"type": "string", "minLength": 1, "maxLength": MAX_PATCH_CHARS},
-            "after": {"type": "string", "minLength": 1, "maxLength": MAX_PATCH_CHARS},
+            "after": {"type": "string", "maxLength": MAX_PATCH_CHARS},
+        }),
+        _action_schema("delete_duplicate", {
+            "paragraph": _ISSUE_FIELDS["paragraph"],
         }),
         _action_schema("close_issue", {"resolution": {"enum": ["fixed", "no_issue", "unresolved"]}}),
         _action_schema("finish", {}),
@@ -79,7 +82,11 @@ def _text(action: dict[str, Any], key: str, limit: int) -> str:
 
 
 def _numbered(paragraphs: list[str], first: int, last: int) -> dict[int, str]:
-    return {index + 1: paragraphs[index].strip() for index in range(first, last)}
+    return {index + 1: paragraphs[index].strip() for index in range(first, last) if paragraphs[index]}
+
+
+def _body_chars(text: str) -> int:
+    return sum(len(word) for word in text.split())
 
 
 def _repeated_paragraphs(paragraphs: list[str]) -> list[list[int]]:
@@ -124,7 +131,9 @@ def _read_context(
 
 def _patch_segment(action: dict[str, Any], paragraph: str) -> tuple[str, str, str]:
     before = _text(action, "before", MAX_PATCH_CHARS)
-    after = _text(action, "after", MAX_PATCH_CHARS)
+    after = action.get("after")
+    if not isinstance(after, str) or len(after) > MAX_PATCH_CHARS:
+        raise ValueError(f"after 必须是至多 {MAX_PATCH_CHARS} 字符的字符串。")
     if any(char in before or char in after for char in "\r\n") or re.match(
         r"\s*(?:#{1,6}(?:\s|$)|\x60{3}|~{3})", after
     ):
@@ -132,7 +141,10 @@ def _patch_segment(action: dict[str, Any], paragraph: str) -> tuple[str, str, st
     start = paragraph.find(before)
     if before == after or start < 0 or start != paragraph.rfind(before):
         raise ValueError("原文必须在目标段中精确匹配一次，且替换文本须有实际改动。")
-    return paragraph.replace(before, after, 1), before, after
+    updated = paragraph.replace(before, after, 1)
+    if not updated.strip():
+        raise ValueError("局部修改须保留段落正文。删除整段重复请使用 delete_duplicate。")
+    return updated, before, after
 
 
 def review_outline(
@@ -141,6 +153,7 @@ def review_outline(
     sources: Mapping[str, str],
     call_model: Callable[[str], str],
     require_reversal: bool,
+    min_body_chars: int = 0,
     max_steps: int = DEFAULT_MAX_STEPS,
 ) -> OutlineReview:
     """Expose a full scan and let the model choose one scoped action per call."""
@@ -171,6 +184,8 @@ def review_outline(
             if focus is None
             else _numbered(paragraphs, max(0, focus - 1), min(len(paragraphs), focus + 2))
         )
+        body_char_count = sum(map(_body_chars, paragraphs))
+        repeated = _repeated_paragraphs(paragraphs)
         state = {
             "remaining_calls": max_steps - step,
             "require_reversal": require_reversal,
@@ -180,7 +195,10 @@ def review_outline(
             "issue": issue,
             "evidence": evidence,
             "reads_remaining": MAX_READS_PER_ISSUE - len(reads),
-            "repeated_paragraphs": _repeated_paragraphs(paragraphs),
+            "repeated_paragraphs": repeated,
+            "body_char_count": body_char_count,
+            "min_body_chars": min_body_chars,
+            "body_chars_shortfall": max(0, min_body_chars - body_char_count),
             "max_patch_chars": MAX_PATCH_CHARS,
             "patches_remaining": {
                 index: MAX_PATCHES_PER_PARAGRAPH - patch_counts[index - 1] for index in visible
@@ -224,12 +242,32 @@ def review_outline(
                 previous_rejection = None
                 continue
 
-            if kind not in ("read_context", "patch_segment"):
+            if kind not in ("read_context", "patch_segment", "delete_duplicate"):
                 raise ValueError("请从给定动作中选择一个。")
             paragraph_id = action.get("paragraph")
             if type(paragraph_id) is not int or not 1 <= paragraph_id <= len(paragraphs):
                 raise ValueError("请指定现有段落编号。")
             index = paragraph_id - 1
+            if not paragraphs[index]:
+                raise ValueError("这个段落已删除，请选择现存段落。")
+            if kind == "delete_duplicate":
+                group = next((group for group in repeated if paragraph_id in group), None)
+                if group is None:
+                    raise ValueError("只可删除 repeated_paragraphs 中的一份重复段落。")
+                if focus is not None and focus + 1 not in group:
+                    raise ValueError("请先结束当前疑点，再处理另一组重复段落。")
+                keep = next(number for number in group if number != paragraph_id)
+                entry = {
+                    "action": kind, "step": step + 1, "paragraph": paragraph_id,
+                    "keep_paragraph": keep, "body_char_delta": -_body_chars(paragraphs[index]),
+                }
+                paragraphs[index] = ""
+                actions.append(entry)
+                observations = [{"deleted_paragraph": paragraph_id, "kept_paragraph": keep}]
+                focus, issue, evidence = None, "", ""
+                reads.clear()
+                previous_rejection = None
+                continue
             if focus is not None and focus != index:
                 raise ValueError("请先结束当前疑点，再更换目标段落。")
             current_issue, current_evidence = issue, evidence
@@ -263,7 +301,7 @@ def review_outline(
                     raise ValueError("本段修改次数已达上限。")
                 paragraphs[index], before, after = _patch_segment(action, paragraphs[index])
                 patch_counts[index] += 1
-                entry.update(before=before, after=after)
+                entry.update(before=before, after=after, body_char_delta=_body_chars(after) - _body_chars(before))
                 observation = {"patched_paragraph": paragraph_id, "before": before, "after": after}
 
             focus, issue, evidence = index, current_issue, current_evidence
@@ -283,11 +321,16 @@ def review_outline(
         unresolved.append({"paragraph": focus + 1, "issue": issue, "evidence": evidence})
     for slot, paragraph in zip(slots, paragraphs):
         parts[slot] = paragraph
+        if not paragraph:
+            for neighbor in (slot - 1, slot + 1):
+                if 0 <= neighbor < len(parts) and parts[neighbor].isspace():
+                    parts[neighbor] = ""
+                    break
     return OutlineReview(
         body="".join(parts),
         stop_reason=stop_reason,
         actions=actions,
         unresolved=unresolved,
         repeated_paragraphs=_repeated_paragraphs(paragraphs),
-        body_char_count=sum(len("".join(paragraph.split())) for paragraph in paragraphs),
+        body_char_count=sum(map(_body_chars, paragraphs)),
     )

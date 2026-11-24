@@ -25,6 +25,42 @@ def action(name, **fields):
 
 
 class OutlineReviewTests(unittest.TestCase):
+    def test_review_sees_length_and_duplicate_updates_after_its_own_actions(self):
+        repeated = "温凝仔细核对何芝留下的所有凭证，并请证人当面说明那份记录的来历。她把核对结果交给了参与表决的董事。"
+        draft = f"# outline\n\n{BEFORE}\n\n{repeated}\n\n{repeated}\n\n何芝失去筹码。"
+        initial_count = len(BEFORE) + 2 * len(repeated) + len("何芝失去筹码。")
+        minimum = initial_count + 10
+        states = []
+
+        def choose_action(prompt):
+            state = json.loads(prompt.rsplit("\n\n", 1)[1])
+            states.append(state)
+            if len(states) == 1:
+                self.assertEqual(state["body_chars_shortfall"], 10)
+                self.assertEqual(state["repeated_paragraphs"], [[2, 3]])
+                return action("delete_duplicate", paragraph=3)
+            if len(states) == 2:
+                self.assertEqual(state["body_char_count"], initial_count - len(repeated))
+                self.assertEqual(state["body_chars_shortfall"], 10 + len(repeated))
+                self.assertEqual(state["repeated_paragraphs"], [])
+                self.assertNotIn("3", state["paragraphs"])
+                self.assertIn("4", state["paragraphs"])
+                return action("delete_duplicate", paragraph=2)
+            if len(states) == 3:
+                self.assertIn("只可删除 repeated_paragraphs", state["observations"][-1]["error"])
+                return action("patch_segment", paragraph=1, issue="补足交接", evidence=BEFORE, before=BEFORE, after=AFTER)
+            self.assertEqual(state["body_chars_shortfall"], 10 + len(repeated) - (len(AFTER) - len(BEFORE)))
+            return action("close_issue", resolution="fixed") if len(states) == 4 else FINISH
+
+        review = review_outline(
+            draft, sources={}, call_model=choose_action, require_reversal=True, min_body_chars=minimum
+        )
+        self.assertEqual(review.body, f"# outline\n\n{AFTER}\n\n{repeated}\n\n何芝失去筹码。")
+        self.assertEqual(review.body_char_count, initial_count - len(repeated) + len(AFTER) - len(BEFORE))
+        self.assertEqual([entry["action"] for entry in review.actions], [
+            "delete_duplicate", "rejected", "patch_segment", "close_issue", "finish",
+        ])
+
     def test_out_of_scope_actions_cannot_modify_the_draft(self):
         responses = iter([
             action("read_context", paragraph=2, issue="盒子如何转手", evidence=BEFORE, source="outline", radius=3),
@@ -114,6 +150,7 @@ class OutlineIntegrationTests(unittest.TestCase):
                 self.assertIsNotNone(response_schema)
                 self.assertFalse(state["require_reversal"])
                 self.assertNotIn("retrieval_reversal", state["sources"])
+                self.assertEqual(state["min_body_chars"], 1800)
                 calls.append("react")
                 if state["remaining_calls"] == 10:
                     self.assertIn(BEFORE, state["paragraphs"]["2"])

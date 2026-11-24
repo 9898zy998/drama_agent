@@ -303,6 +303,7 @@ def run_outline(
                 response_schema=REVIEW_ACTION_SCHEMA,
             ),
             require_reversal=use_reversal,
+            min_body_chars=MIN_OUTLINE_BODY_CHARS,
         )
         verdict = judge_outline(
             source=source,
