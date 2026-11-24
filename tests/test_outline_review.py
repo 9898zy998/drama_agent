@@ -26,9 +26,9 @@ def action(name, **fields):
 class OutlineReviewTests(unittest.TestCase):
     def test_out_of_scope_actions_cannot_modify_the_draft(self):
         responses = iter([
-            action("read_context", paragraph=2, issue="盒子如何转手", source="outline", radius=3),
-            action("patch_segment", paragraph=2, issue="盒子如何转手", before=BEFORE, after="新段\n\n次段"),
-            action("patch_segment", paragraph=2, issue="盒子如何转手", before="何芝把骨灰盒放在桌边。", after=AFTER),
+            action("read_context", paragraph=2, issue="盒子如何转手", evidence=BEFORE, source="outline", radius=3),
+            action("patch_segment", paragraph=2, issue="盒子如何转手", evidence=BEFORE, before=BEFORE, after="新段\n\n次段"),
+            action("patch_segment", paragraph=2, issue="盒子如何转手", evidence=BEFORE, before="何芝把骨灰盒放在桌边。", after=AFTER),
             FINISH,
         ])
         review = review_outline(
@@ -39,7 +39,7 @@ class OutlineReviewTests(unittest.TestCase):
 
     def test_budget_preserves_open_issue(self):
         responses = iter([
-            action("read_context", paragraph=2, issue="盒子如何转手", source="outline"),
+            action("read_context", paragraph=2, issue="盒子如何转手", evidence=BEFORE, source="outline"),
             action("patch_segment", paragraph=1, before="何芝", after="旁人"),
         ])
         review = review_outline(
@@ -47,12 +47,12 @@ class OutlineReviewTests(unittest.TestCase):
         )
         self.assertEqual(review.body, DRAFT)
         self.assertEqual(review.stop_reason, "budget_exhausted")
-        self.assertEqual(review.unresolved, [{"paragraph": 2, "issue": "盒子如何转手"}])
+        self.assertEqual(review.unresolved, [{"paragraph": 2, "issue": "盒子如何转手", "evidence": BEFORE}])
 
     def test_model_can_patch_directly_and_per_paragraph_limit_is_enforced(self):
         second = "温凝趁何芝转身，从桌边拿回了盒子。"
         responses = iter([
-            action("patch_segment", paragraph=2, issue="盒子如何转手", before=BEFORE, after=AFTER),
+            action("patch_segment", paragraph=2, issue="盒子如何转手", evidence=BEFORE, before=BEFORE, after=AFTER),
             action("patch_segment", paragraph=2, before=AFTER, after=second),
             action("patch_segment", paragraph=2, before=second, after="改写第三次。"),
             action("close_issue", resolution="fixed"),
@@ -63,6 +63,34 @@ class OutlineReviewTests(unittest.TestCase):
         )
         self.assertEqual(review.body, DRAFT.replace(BEFORE, second))
         self.assertEqual(review.actions[2]["action"], "rejected")
+
+    def test_evidence_and_distinct_read_budget_are_enforced(self):
+        lookup = action("read_context", paragraph=2, source="story_plan", query="盒子")
+        responses = iter([
+            action("read_context", paragraph=2, issue="电话", evidence="打电话", source="outline"),
+            action("read_context", paragraph=2, issue="盒子如何转手", evidence=BEFORE, source="story_plan", query="盒子"),
+            lookup,
+            action("read_context", paragraph=2, source="outline"),
+            action("read_context", paragraph=2, source="outline", radius=2),
+            action("close_issue", resolution="unresolved"),
+            FINISH,
+        ])
+        review = review_outline(
+            DRAFT, sources={"story_plan": DRAFT}, call_model=lambda _: next(responses), require_reversal=True
+        )
+        self.assertEqual(
+            [entry["action"] for entry in review.actions],
+            ["rejected", "read_context", "rejected", "read_context", "rejected", "close_issue", "finish"],
+        )
+
+    def test_identical_consecutive_rejected_actions_stop_early(self):
+        invalid = action("read_context", paragraph="2", issue="盒子如何转手", evidence=BEFORE, source="outline")
+        review = review_outline(
+            DRAFT, sources={}, call_model=lambda _: invalid, require_reversal=True
+        )
+        self.assertEqual(review.stop_reason, "repeated_invalid_action")
+        self.assertEqual(len(review.actions), 2)
+        self.assertEqual(review.body, DRAFT)
 
 
 class OutlineIntegrationTests(unittest.TestCase):
@@ -78,17 +106,18 @@ class OutlineIntegrationTests(unittest.TestCase):
     def test_model_observes_evidence_then_patches_before_the_only_judge(self):
         calls = []
 
-        def fake_llm(prompt, model, temperature, *, request_attempts=3):
+        def fake_llm(prompt, model, temperature, *, request_attempts=3, response_schema=None):
             if prompt.startswith("# 大纲作者自检"):
                 state = json.loads(prompt.rsplit("\n\n", 1)[1])
                 self.assertEqual(request_attempts, 1)
+                self.assertIsNotNone(response_schema)
                 self.assertFalse(state["require_reversal"])
                 self.assertNotIn("retrieval_reversal", state["sources"])
                 calls.append("react")
                 if state["remaining_calls"] == 10:
                     self.assertIn(BEFORE, state["paragraphs"]["2"])
                     return action(
-                        "read_context", paragraph=2, issue="盒子如何转手",
+                        "read_context", paragraph=2, issue="盒子如何转手", evidence=BEFORE,
                         source="story_plan", query="骨灰盒",
                     )
                 if state["remaining_calls"] == 9:
@@ -156,6 +185,29 @@ class OutlineIntegrationTests(unittest.TestCase):
         outline_step = next(step for step in plan.steps if step.step_type == "outline_batch")
         self.assertEqual(outline_step.status, "needs_review")
         self.assertEqual(outline_step.result, str(candidate))
+
+    def test_exact_repeated_paragraphs_are_held_even_if_judge_accepts(self):
+        paragraph = "何芝转身去拦旁人时，温凝从桌边拿回了盒子。温凝接着用刚收来的证据逼何芝承认买凶。何芝终于让路。"
+        repeated_draft = f"# outline\n\n{paragraph}\n\n{paragraph}"
+        with patch(
+            "modules.m06_outline._call_llm", side_effect=[repeated_draft, FINISH, PASS]
+        ) as llm:
+            with self.assertRaises(OutlineNeedsReview):
+                run_outline(self.workspace, use_emotion=False, use_reversal=False)
+
+        self.assertEqual(llm.call_count, 3)
+        self.assertFalse((self.workspace / "outline_E1-E10.md").exists())
+        meta = json.loads((self.workspace / "outline_judge.json").read_text(encoding="utf-8"))
+        self.assertEqual(meta["repeated_paragraphs"], [[1, 2]])
+        self.assertTrue(meta["judge_done"])
+        self.assertFalse(meta["done"])
+
+    def test_no_valid_self_review_is_held_even_if_judge_accepts(self):
+        with patch("modules.m06_outline._call_llm", side_effect=[DRAFT, "", PASS]) as llm:
+            with self.assertRaisesRegex(OutlineNeedsReview, "未执行有效的自检动作"):
+                run_outline(self.workspace, use_emotion=False, use_reversal=False)
+        self.assertEqual(llm.call_count, 3)
+        self.assertFalse((self.workspace / "outline_E1-E10.md").exists())
 
     def test_legacy_mode_keeps_whole_draft_retry(self):
         with (

@@ -12,9 +12,43 @@ from typing import Any
 from prompt_loader import load_prompt
 
 DEFAULT_MAX_STEPS = 10
+MAX_READS_PER_ISSUE = 2
 MAX_PATCHES_PER_PARAGRAPH = 2
 MAX_PATCH_CHARS = 300
 _PARAGRAPH_SEPARATORS = re.compile(r"(\n(?:[ \t]*\n)+|(?m:^[ \t]{0,3}#{1,6}[ \t]+[^\n]*\n?))")
+
+
+def _action_schema(name: str, fields: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {"action": {"const": name}, **fields},
+        "required": ["action", *fields],
+        "additionalProperties": False,
+    }
+
+
+_ISSUE_FIELDS = {
+    "paragraph": {"type": "integer", "minimum": 1},
+    "issue": {"type": "string", "minLength": 1, "maxLength": 160},
+    "evidence": {"type": "string", "minLength": 1, "maxLength": 180},
+}
+REVIEW_ACTION_SCHEMA = {
+    "anyOf": [
+        _action_schema("read_context", {
+            **_ISSUE_FIELDS, "source": {"const": "outline"}, "radius": {"enum": [1, 2]},
+        }),
+        _action_schema("read_context", {
+            **_ISSUE_FIELDS, "source": {"type": "string"}, "query": {"type": "string", "maxLength": 60},
+        }),
+        _action_schema("patch_segment", {
+            **_ISSUE_FIELDS,
+            "before": {"type": "string", "minLength": 1, "maxLength": MAX_PATCH_CHARS},
+            "after": {"type": "string", "minLength": 1, "maxLength": MAX_PATCH_CHARS},
+        }),
+        _action_schema("close_issue", {"resolution": {"enum": ["fixed", "no_issue", "unresolved"]}}),
+        _action_schema("finish", {}),
+    ]
+}
 
 
 @dataclass
@@ -23,6 +57,7 @@ class OutlineReview:
     stop_reason: str
     actions: list[dict[str, Any]]
     unresolved: list[dict[str, Any]]
+    repeated_paragraphs: list[list[int]]
 
 
 def parse_json_reply(text: str) -> dict[str, Any]:
@@ -44,6 +79,15 @@ def _text(action: dict[str, Any], key: str, limit: int) -> str:
 
 def _numbered(paragraphs: list[str], first: int, last: int) -> dict[int, str]:
     return {index + 1: paragraphs[index].strip() for index in range(first, last)}
+
+
+def _repeated_paragraphs(paragraphs: list[str]) -> list[list[int]]:
+    positions: dict[str, list[int]] = {}
+    for number, paragraph in enumerate(paragraphs, 1):
+        text = paragraph.strip()
+        if len(text) >= 40:
+            positions.setdefault(text, []).append(number)
+    return [numbers for numbers in positions.values() if len(numbers) > 1]
 
 
 def _read_context(
@@ -109,9 +153,12 @@ def review_outline(
     actions: list[dict[str, Any]] = []
     unresolved: list[dict[str, Any]] = []
     observations: list[dict[str, Any]] = []
+    reads: set[tuple[str, str | tuple[int, ...]]] = set()
     patch_counts: Counter[int] = Counter()
     focus: int | None = None
     issue = ""
+    evidence = ""
+    previous_rejection: dict[str, Any] | str | None = None
     stop_reason = "budget_exhausted"
 
     for step in range(max_steps):
@@ -130,6 +177,9 @@ def review_outline(
             "paragraphs": visible,
             "focus": None if focus is None else focus + 1,
             "issue": issue,
+            "evidence": evidence,
+            "reads_remaining": MAX_READS_PER_ISSUE - len(reads),
+            "repeated_paragraphs": _repeated_paragraphs(paragraphs),
             "max_patch_chars": MAX_PATCH_CHARS,
             "patches_remaining": {
                 index: MAX_PATCHES_PER_PARAGRAPH - patch_counts[index - 1] for index in visible
@@ -143,6 +193,7 @@ def review_outline(
             stop_reason = "model_unavailable"
             break
 
+        action: dict[str, Any] | str = reply.strip()
         try:
             action = parse_json_reply(reply)
             kind = action.get("action")
@@ -161,13 +212,15 @@ def review_outline(
                     raise ValueError("请选择有效的疑点处理结果。")
                 entry = {
                     "action": kind, "step": step + 1, "paragraph": focus + 1,
-                    "issue": issue, "resolution": resolution,
+                    "issue": issue, "evidence": evidence, "resolution": resolution,
                 }
                 actions.append(entry)
                 if resolution == "unresolved":
-                    unresolved.append({"paragraph": focus + 1, "issue": issue})
-                focus, issue = None, ""
-                observations = []
+                    unresolved.append({"paragraph": focus + 1, "issue": issue, "evidence": evidence})
+                focus, issue, evidence = None, "", ""
+                observations.clear()
+                reads.clear()
+                previous_rejection = None
                 continue
 
             if kind not in ("read_context", "patch_segment"):
@@ -178,17 +231,32 @@ def review_outline(
             index = paragraph_id - 1
             if focus is not None and focus != index:
                 raise ValueError("请先结束当前疑点，再更换目标段落。")
-            current_issue = issue if focus is not None else _text(action, "issue", 160).strip()
-            entry = {"action": kind, "step": step + 1, "paragraph": paragraph_id, "issue": current_issue}
+            current_issue, current_evidence = issue, evidence
+            if focus is None:
+                current_issue = _text(action, "issue", 160).strip()
+                current_evidence = _text(action, "evidence", 180).strip()
+                if current_evidence not in paragraphs[index]:
+                    raise ValueError("evidence 必须逐字引用目标段落里的文字。请根据初稿重新定位疑点。")
+            entry = {
+                "action": kind, "step": step + 1, "paragraph": paragraph_id,
+                "issue": current_issue, "evidence": current_evidence,
+            }
 
             if kind == "read_context":
+                if len(reads) >= MAX_READS_PER_ISSUE:
+                    raise ValueError("本疑点查阅次数已用完。请根据现有证据修改或关闭疑点。")
                 observation = _read_context(action, paragraphs, index, sources)
                 entry["source"] = action["source"]
                 if "query" in observation:
+                    lookup = (observation["source"], observation["query"].casefold())
                     entry["query"] = observation["query"]
                     entry["matches"] = len(observation["excerpts"])
                 else:
+                    lookup = ("outline", tuple(observation["paragraphs"]))
                     entry["read_paragraphs"] = list(observation["paragraphs"])
+                if lookup in reads:
+                    raise ValueError("已查过相同内容。请用已有观察结果修改、换查证范围或关闭疑点。")
+                reads.add(lookup)
             else:
                 if patch_counts[index] >= MAX_PATCHES_PER_PARAGRAPH:
                     raise ValueError("本段修改次数已达上限。")
@@ -197,16 +265,21 @@ def review_outline(
                 entry.update(before=before, after=after)
                 observation = {"patched_paragraph": paragraph_id, "before": before, "after": after}
 
-            focus, issue = index, current_issue
+            focus, issue, evidence = index, current_issue, current_evidence
             actions.append(entry)
             observations.append(observation)
+            previous_rejection = None
         except ValueError as exc:
             observation = {"error": str(exc)}
             actions.append({"action": "rejected", "step": step + 1, **observation})
             observations.append(observation)
+            if action == previous_rejection:
+                stop_reason = "repeated_invalid_action"
+                break
+            previous_rejection = action
 
     if focus is not None:
-        unresolved.append({"paragraph": focus + 1, "issue": issue})
+        unresolved.append({"paragraph": focus + 1, "issue": issue, "evidence": evidence})
     for slot, paragraph in zip(slots, paragraphs):
         parts[slot] = paragraph
-    return OutlineReview("".join(parts), stop_reason, actions, unresolved)
+    return OutlineReview("".join(parts), stop_reason, actions, unresolved, _repeated_paragraphs(paragraphs))

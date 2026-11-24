@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 from typing import Any
 
 from modules.m01_plan import DEFAULT_OUTLINE_MODEL
-from modules.outline_review import parse_json_reply, review_outline
+from modules.outline_review import REVIEW_ACTION_SCHEMA, parse_json_reply, review_outline
 from prompt_loader import render_prompt
 
 logger = logging.getLogger(__name__)
@@ -98,19 +98,30 @@ def build_outline_judge_prompt(
     if final_review:
         prompt += (
             "\n\n本次是整篇大纲的最终验收。核对跨段人物的知情与物件状态能否接续，"
-            "并核对最后一段是否实际到达源材料要求的结束状态且停在该边界。"
+            "检查是否有完全重复的正文段落，并核对最后一段是否实际到达源材料要求的结束状态且停在该边界。"
             "出现实质矛盾或越界时，返回 done=false，并说明对应情节和原因。"
         )
     return prompt
 
 
-def _call_llm(prompt: str, model: str, temperature: float, *, request_attempts: int = 3) -> str:
+def _call_llm(
+    prompt: str,
+    model: str,
+    temperature: float,
+    *,
+    request_attempts: int = 3,
+    response_schema: dict[str, Any] | None = None,
+) -> str:
     from utils import code_lab
 
     model_name = (model or DEFAULT_OUTLINE_MODEL).strip() or DEFAULT_OUTLINE_MODEL
     try:
         _, text = code_lab(
-            prompt, model=model_name, temperature=temperature, max_retries=request_attempts
+            prompt,
+            model=model_name,
+            temperature=temperature,
+            max_retries=request_attempts,
+            response_schema=response_schema,
         )
         return (text or "").strip()
     except Exception as exc:
@@ -284,7 +295,11 @@ def run_outline(
             _normalize_markdown(draft),
             sources=sources,
             call_model=lambda prompt: _call_llm(
-                prompt, model=model, temperature=temperature, request_attempts=1
+                prompt,
+                model=model,
+                temperature=temperature,
+                request_attempts=1,
+                response_schema=REVIEW_ACTION_SCHEMA,
             ),
             require_reversal=use_reversal,
         )
@@ -298,12 +313,27 @@ def run_outline(
             use_reversal=use_reversal,
             final_review=True,
         )
-        accepted = verdict["done"]
+        repeated = review.repeated_paragraphs
+        executed_review = any(
+            action["action"] not in ("rejected", "model_unavailable") for action in review.actions
+        )
+        accepted = verdict["done"] and not repeated and executed_review
         result_path = out_path if accepted else out_path.with_stem(f"{out_path.stem}.candidate")
-        if not accepted and not verdict["feedback"]:
-            verdict["feedback"] = "大纲未达到最终验收要求。"
+        feedback = verdict["feedback"]
+        if not executed_review:
+            feedback = f"ReAct 未执行有效的自检动作。{feedback}"
+        if repeated:
+            groups = "、".join("/".join(map(str, group)) for group in repeated)
+            feedback = f"正文存在整段重复（段落 {groups}）。{feedback}"
+        if not accepted and not feedback:
+            feedback = "大纲未达到最终验收要求。"
         meta = {
             **verdict,
+            "done": accepted,
+            "feedback": feedback,
+            "judge_done": verdict["done"],
+            "judge_feedback": verdict["feedback"],
+            "repeated_paragraphs": repeated,
             "status": "approved" if accepted else "needs_review",
             "outline_mode": outline_mode,
             "use_reversal": use_reversal,
@@ -322,7 +352,7 @@ def run_outline(
             accepted, verdict["score"], len(review.actions), review.stop_reason,
         )
         if not accepted:
-            raise OutlineNeedsReview(result_path, verdict["feedback"])
+            raise OutlineNeedsReview(result_path, feedback)
         return out_path
 
     previous = ""

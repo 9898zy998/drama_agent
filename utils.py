@@ -9,10 +9,10 @@ import re
 import time
 from pathlib import Path
 from typing import Any
+from urllib.request import Request, urlopen
 
 from diskcache import Cache
 from json_repair import repair_json
-from semantic_flow_sdk import OpenAIProxy
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +25,8 @@ def _get_client() -> Any:
     """Create the SDK client lazily so importing utils has no network side effects."""
     global _client
     if _client is None:
+        from semantic_flow_sdk import OpenAIProxy
+
         _client = OpenAIProxy()
     return _client
 
@@ -55,22 +57,51 @@ def _cache_key(
     temperature: float,
     think_tokens: int,
     include_reasoning: bool,
+    base_url: str = "",
+    response_schema: dict[str, Any] | None = None,
 ) -> str:
-    payload = json.dumps(
-        {
-            "schema": CACHE_SCHEMA_VERSION,
-            "prompt": prompt,
-            "model": model,
-            "temperature": temperature,
-            "think_tokens": think_tokens,
-            "include_reasoning": include_reasoning,
-        },
-        ensure_ascii=False,
-        sort_keys=True,
-        separators=(",", ":"),
-    )
+    data = {
+        "schema": CACHE_SCHEMA_VERSION,
+        "prompt": prompt,
+        "model": model,
+        "temperature": temperature,
+        "think_tokens": think_tokens,
+        "include_reasoning": include_reasoning,
+    }
+    if base_url:
+        data["base_url"] = base_url
+    if response_schema is not None:
+        data["response_schema"] = response_schema
+    payload = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 # endregion 
+
+
+def _request_chat_completion(
+    base_url: str, prompt: str, model: str, temperature: float,
+    response_schema: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    payload = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": temperature,
+    }
+    if response_schema is not None:
+        payload["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {"name": "model_response", "strict": True, "schema": response_schema},
+        }
+    request = Request(
+        f"{base_url}/chat/completions",
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    with urlopen(request, timeout=180) as response:
+        message = json.load(response)["choices"][0]["message"]
+    if not isinstance(message, dict):
+        raise RuntimeError("本地聊天端点返回的 message 无效")
+    return message
+
 
 def code_lab(
     prompt: str,
@@ -81,10 +112,11 @@ def code_lab(
     think_tokens: int = 128,
     include_reasoning: bool = False,
     max_retries: int = 3,
+    response_schema: dict[str, Any] | None = None,
     client: Any | None = None,
     cache: Cache | None = None,
 ) -> tuple[str | None, str]:
-    """Call the completion proxy with isolated caching and bounded retries.
+    """Call the SDK proxy or a configured chat endpoint with caching and retries.
 
     Reasoning is disabled by default and therefore is neither requested nor cached.
     The cache key includes every parameter that can change the response.
@@ -106,8 +138,10 @@ def code_lab(
     if max_retries < 1:
         raise ValueError("max_retries 必须大于 0")
 
+    base_url = os.environ.get("DRAMA_LLM_BASE_URL", "").strip().rstrip("/") if client is None else ""
+    local_schema = response_schema if base_url else None
     cache_key = _cache_key(
-        prompt, model, float(temperature), think_tokens, include_reasoning
+        prompt, model, float(temperature), think_tokens, include_reasoning, base_url, local_schema
     )
     cache_backend = (
         (cache if cache is not None else _get_cache())
@@ -122,32 +156,33 @@ def code_lab(
             return reasoning, cached["text"]
 
 
-    sdk_client = client or _get_client()
+    sdk_client = None if base_url else client or _get_client()
     last_error: Exception | None = None
     for attempt in range(max_retries):
         try:
-            answer = sdk_client.completions.create(
-                model=model,
-                prompt=prompt,
-                temperature=float(temperature),
-                extra_query={
-                    "proxy_r_db": True,
-                    "return_reason": include_reasoning,
-                },
-                extra_body={"extra_body": {"think_tokens": think_tokens}},
-            )
-            choices = getattr(answer, "choices", None)
-            if not choices:
-                raise RuntimeError("模型响应不含 choices")
-            choice = choices[0]
-            text = getattr(choice, "text", None)
+            if base_url:
+                message = _request_chat_completion(base_url, prompt, model, float(temperature), local_schema)
+                text = message.get("content")
+                reasoning = message.get("reasoning_content") if include_reasoning else None
+            else:
+                answer = sdk_client.completions.create(
+                    model=model,
+                    prompt=prompt,
+                    temperature=float(temperature),
+                    extra_query={
+                        "proxy_r_db": True,
+                        "return_reason": include_reasoning,
+                    },
+                    extra_body={"extra_body": {"think_tokens": think_tokens}},
+                )
+                choices = getattr(answer, "choices", None)
+                if not choices:
+                    raise RuntimeError("模型响应不含 choices")
+                choice = choices[0]
+                text = getattr(choice, "text", None)
+                reasoning = getattr(choice, "reasoning_content", None) if include_reasoning else None
             if not isinstance(text, str) or not text.strip():
                 raise RuntimeError("模型响应 text 为空")
-            reasoning = (
-                getattr(choice, "reasoning_content", None)
-                if include_reasoning
-                else None
-            )
             if cache_backend is not None:
                 cache_backend.set(
                     cache_key,

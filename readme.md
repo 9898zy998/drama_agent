@@ -9,8 +9,17 @@
 
 ## 大纲自检与验收
 
-`python agent.py --input-file 世界观.txt` 默认启用大纲 ReAct 自检。模型先看初稿，再逐步选择查前情、替换段内文字或结束自检。自检最多 10 次模型调用，每段最多接受 2 次局部修改。
+`python agent.py --input-file 世界观.txt` 默认启用大纲 ReAct 自检。模型引用初稿原文定位疑点，再逐步选择查前情、替换段内文字或结束自检。自检最多 10 次模型调用，每个疑点最多查证 2 次，每段最多接受 2 次局部修改。
 
-自检后，Judge 对整篇大纲验收一次。通过后交给分集模块。待复核稿保存为 `outline_E1-E10.candidate.md`，验收结果和自检动作记录在 `outline_judge.json`。
+自检后，Judge 对整篇大纲验收一次。通过验收且正文无整段重复时交给分集模块。待复核稿保存为 `outline_E1-E10.candidate.md`，验收结果和自检动作记录在 `outline_judge.json`。
 
 需要复现原有整稿迭代时，使用 `--outline-mode legacy`。同题对照可为两种模式分别指定 `--workspace`。
+
+### 用本地模型测试大纲
+
+启动兼容 `/v1/chat/completions` 并支持 JSON Schema 响应的服务，例如 llama.cpp。安装 Python 依赖 `diskcache` 和 `json-repair`。将已有的大纲输入放在独立工作区，把下例的模型名替换为服务返回的模型 ID。
+
+```powershell
+$env:DRAMA_LLM_BASE_URL = 'http://127.0.0.1:18080/v1'
+python -c "from modules.m06_outline import run_outline; print(run_outline('agent_workspace_local', model='qwen3-4b'))"
+```
