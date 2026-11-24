@@ -11,7 +11,7 @@
 
 `python agent.py --input-file 世界观.txt` 默认启用大纲 ReAct 自检。模型引用初稿原文定位疑点，再逐步选择查前情、替换段内文字或结束自检。自检最多 10 次模型调用，每个疑点最多查证 2 次，每段最多接受 2 次局部修改。
 
-自检后，Judge 对整篇大纲验收一次。通过验收且正文无整段重复时交给分集模块。待复核稿保存为 `outline_E1-E10.candidate.md`，验收结果和自检动作记录在 `outline_judge.json`。
+自检后，Judge 对整篇大纲验收一次。正文至少需要 1800 个字符，统计包含标点，排除 Markdown 标题和空白字符。通过验收、达到篇幅要求且正文无整段重复时交给分集模块。待复核稿保存为 `outline_E1-E10.candidate.md`，验收结果、实测字数和自检动作记录在 `outline_judge.json`。
 
 需要复现原有整稿迭代时，使用 `--outline-mode legacy`。同题对照可为两种模式分别指定 `--workspace`。
 

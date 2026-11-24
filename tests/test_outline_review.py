@@ -13,6 +13,7 @@ from modules.outline_review import review_outline
 
 
 DRAFT = "# outline\n\n何芝把骨灰盒放在桌边。\n\n温凝拿回了盒子。\n\n何芝无法再以盒子要挟温凝。"
+LONG_DRAFT = f"{DRAFT}\n\n{'甲' * 1800}"
 BEFORE = "温凝拿回了盒子。"
 AFTER = "何芝转身去拦旁人时，温凝从桌边拿回了盒子。"
 PASS = '{"done":true,"score":91,"feedback":"通过"}'
@@ -135,13 +136,13 @@ class OutlineIntegrationTests(unittest.TestCase):
                 self.assertIn("结束状态", prompt)
                 return PASS
             calls.append("draft")
-            return DRAFT
+            return LONG_DRAFT
 
         with patch("modules.m06_outline._call_llm", side_effect=fake_llm):
             result = run_outline(self.workspace, use_emotion=False, use_reversal=False)
 
         self.assertEqual(calls, ["draft", "react", "react", "react", "react", "judge"])
-        self.assertEqual(result.read_text(encoding="utf-8"), DRAFT.replace(BEFORE, AFTER))
+        self.assertEqual(result.read_text(encoding="utf-8"), LONG_DRAFT.replace(BEFORE, AFTER))
         meta = json.loads((self.workspace / "outline_judge.json").read_text(encoding="utf-8"))
         self.assertEqual(meta["status"], "approved")
         self.assertEqual(meta["self_review"]["stop_reason"], "finished")
@@ -164,7 +165,7 @@ class OutlineIntegrationTests(unittest.TestCase):
             patch("agent.run_module4_story_plan"),
             patch("agent.run_module7_division") as divide,
             patch("modules.m06_outline._call_llm", side_effect=[
-                DRAFT, FINISH, '{"done":"false","score":99}',
+                LONG_DRAFT, FINISH, '{"done":"false","score":99}',
             ]) as llm,
             redirect_stdout(io.StringIO()),
         ):
@@ -175,7 +176,7 @@ class OutlineIntegrationTests(unittest.TestCase):
         divide.assert_not_called()
         candidate = self.workspace / "outline_E1-E10.candidate.md"
         self.assertEqual(result.exception.candidate_path, candidate)
-        self.assertEqual(candidate.read_text(encoding="utf-8"), DRAFT)
+        self.assertEqual(candidate.read_text(encoding="utf-8"), LONG_DRAFT)
         self.assertEqual(approved.read_text(encoding="utf-8"), "上一次已通过的大纲")
         meta = json.loads((self.workspace / "outline_judge.json").read_text(encoding="utf-8"))
         self.assertEqual(meta["status"], "needs_review")
@@ -188,7 +189,7 @@ class OutlineIntegrationTests(unittest.TestCase):
 
     def test_exact_repeated_paragraphs_are_held_even_if_judge_accepts(self):
         paragraph = "何芝转身去拦旁人时，温凝从桌边拿回了盒子。温凝接着用刚收来的证据逼何芝承认买凶。何芝终于让路。"
-        repeated_draft = f"# outline\n\n{paragraph}\n\n{paragraph}"
+        repeated_draft = f"{LONG_DRAFT}\n\n{paragraph}\n\n{paragraph}"
         with patch(
             "modules.m06_outline._call_llm", side_effect=[repeated_draft, FINISH, PASS]
         ) as llm:
@@ -198,16 +199,42 @@ class OutlineIntegrationTests(unittest.TestCase):
         self.assertEqual(llm.call_count, 3)
         self.assertFalse((self.workspace / "outline_E1-E10.md").exists())
         meta = json.loads((self.workspace / "outline_judge.json").read_text(encoding="utf-8"))
-        self.assertEqual(meta["repeated_paragraphs"], [[1, 2]])
+        self.assertEqual(meta["repeated_paragraphs"], [[5, 6]])
         self.assertTrue(meta["judge_done"])
         self.assertFalse(meta["done"])
 
     def test_no_valid_self_review_is_held_even_if_judge_accepts(self):
-        with patch("modules.m06_outline._call_llm", side_effect=[DRAFT, "", PASS]) as llm:
+        with patch("modules.m06_outline._call_llm", side_effect=[LONG_DRAFT, "", PASS]) as llm:
             with self.assertRaisesRegex(OutlineNeedsReview, "未执行有效的自检动作"):
                 run_outline(self.workspace, use_emotion=False, use_reversal=False)
         self.assertEqual(llm.call_count, 3)
         self.assertFalse((self.workspace / "outline_E1-E10.md").exists())
+
+    def test_body_length_threshold_applies_after_exactly_one_judge(self):
+        for count in (0, 1799, 1800):
+            with self.subTest(body_char_count=count):
+                draft = "# 大纲标题\n\n## 小节标题"
+                if count:
+                    draft += "\n\n" + "甲 " * (count - 1) + "。"
+                responses = [draft, FINISH, PASS] if count else [draft, PASS]
+                with patch("modules.m06_outline._call_llm", side_effect=responses) as llm:
+                    if count < 1800:
+                        with self.assertRaisesRegex(OutlineNeedsReview, "正文篇幅不足") as pending:
+                            run_outline(self.workspace, use_emotion=False, use_reversal=False)
+                        self.assertTrue(pending.exception.candidate_path.is_file())
+                        self.assertFalse((self.workspace / "outline_E1-E10.md").exists())
+                    else:
+                        result = run_outline(self.workspace, use_emotion=False, use_reversal=False)
+                        self.assertTrue(result.is_file())
+
+                meta = json.loads((self.workspace / "outline_judge.json").read_text(encoding="utf-8"))
+                self.assertEqual(llm.call_count, len(responses))
+                self.assertEqual(llm.call_args.kwargs["request_attempts"], 1)
+                self.assertEqual(meta["body_char_count"], count)
+                self.assertEqual(meta["min_body_chars"], 1800)
+                self.assertEqual(meta["body_length_ok"], count == 1800)
+                self.assertEqual(meta["status"], "approved" if count == 1800 else "needs_review")
+                self.assertTrue(meta["judge_done"])
 
     def test_legacy_mode_keeps_whole_draft_retry(self):
         with (

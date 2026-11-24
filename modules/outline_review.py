@@ -58,6 +58,7 @@ class OutlineReview:
     actions: list[dict[str, Any]]
     unresolved: list[dict[str, Any]]
     repeated_paragraphs: list[list[int]]
+    body_char_count: int
 
 
 def parse_json_reply(text: str) -> dict[str, Any]:
@@ -282,4 +283,11 @@ def review_outline(
         unresolved.append({"paragraph": focus + 1, "issue": issue, "evidence": evidence})
     for slot, paragraph in zip(slots, paragraphs):
         parts[slot] = paragraph
-    return OutlineReview("".join(parts), stop_reason, actions, unresolved, _repeated_paragraphs(paragraphs))
+    return OutlineReview(
+        body="".join(parts),
+        stop_reason=stop_reason,
+        actions=actions,
+        unresolved=unresolved,
+        repeated_paragraphs=_repeated_paragraphs(paragraphs),
+        body_char_count=sum(len("".join(paragraph.split())) for paragraph in paragraphs),
+    )

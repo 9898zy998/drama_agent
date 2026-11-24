@@ -30,6 +30,7 @@ WORKER_PROMPT_NOEMO_NOREV = "stages/06_outline_noemo_norev.md"
 
 DEFAULT_MAX_JUDGE_RETRIES = 3
 JUDGE_PASS_SCORE = 85
+MIN_OUTLINE_BODY_CHARS = 1800
 
 
 class OutlineNeedsReview(RuntimeError):
@@ -303,8 +304,6 @@ def run_outline(
             ),
             require_reversal=use_reversal,
         )
-        if review.stop_reason == "no_paragraphs":
-            raise RuntimeError("大纲初稿缺少可自检的正文。")
         verdict = judge_outline(
             source=source,
             output=review.body,
@@ -317,7 +316,8 @@ def run_outline(
         executed_review = any(
             action["action"] not in ("rejected", "model_unavailable") for action in review.actions
         )
-        accepted = verdict["done"] and not repeated and executed_review
+        body_length_ok = review.body_char_count >= MIN_OUTLINE_BODY_CHARS
+        accepted = verdict["done"] and not repeated and executed_review and body_length_ok
         result_path = out_path if accepted else out_path.with_stem(f"{out_path.stem}.candidate")
         feedback = verdict["feedback"]
         if not executed_review:
@@ -325,6 +325,11 @@ def run_outline(
         if repeated:
             groups = "、".join("/".join(map(str, group)) for group in repeated)
             feedback = f"正文存在整段重复（段落 {groups}）。{feedback}"
+        if not body_length_ok:
+            feedback = (
+                f"大纲正文篇幅不足，实测 {review.body_char_count} 字，最低要求 {MIN_OUTLINE_BODY_CHARS} 字。"
+                f"{feedback}"
+            )
         if not accepted and not feedback:
             feedback = "大纲未达到最终验收要求。"
         meta = {
@@ -338,6 +343,9 @@ def run_outline(
             "outline_mode": outline_mode,
             "use_reversal": use_reversal,
             "char_count": len(review.body),
+            "body_char_count": review.body_char_count,
+            "min_body_chars": MIN_OUTLINE_BODY_CHARS,
+            "body_length_ok": body_length_ok,
             "output": str(result_path),
             "self_review": {
                 "stop_reason": review.stop_reason,
