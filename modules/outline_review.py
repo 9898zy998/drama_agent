@@ -1,0 +1,212 @@
+"""Run a bounded, model-directed review of a continuous outline."""
+
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from prompt_loader import load_prompt
+
+DEFAULT_MAX_STEPS = 10
+MAX_PATCHES_PER_PARAGRAPH = 2
+MAX_PATCH_CHARS = 300
+_PARAGRAPH_SEPARATORS = re.compile(r"(\n(?:[ \t]*\n)+|(?m:^[ \t]{0,3}#{1,6}[ \t]+[^\n]*\n?))")
+
+
+@dataclass
+class OutlineReview:
+    body: str
+    stop_reason: str
+    actions: list[dict[str, Any]]
+    unresolved: list[dict[str, Any]]
+
+
+def parse_json_reply(text: str) -> dict[str, Any]:
+    """Accept one JSON object, optionally inside a Markdown fence."""
+    text = text.strip()
+    fenced = re.fullmatch(r"```(?:json)?\s*([\s\S]+?)\s*```", text, re.IGNORECASE)
+    data = json.loads(fenced.group(1) if fenced else text)
+    if not isinstance(data, dict):
+        raise ValueError("请返回单个 JSON 对象。")
+    return data
+
+
+def _text(action: dict[str, Any], key: str, limit: int) -> str:
+    value = action.get(key)
+    if not isinstance(value, str) or not value.strip() or len(value) > limit:
+        raise ValueError(f"{key} 必须是 1 到 {limit} 字符的非空字符串。")
+    return value
+
+
+def _numbered(paragraphs: list[str], first: int, last: int) -> dict[int, str]:
+    return {index + 1: paragraphs[index].strip() for index in range(first, last)}
+
+
+def _read_context(
+    action: dict[str, Any],
+    paragraphs: list[str],
+    focus: int,
+    sources: Mapping[str, str],
+) -> dict[str, Any]:
+    source = _text(action, "source", 40)
+    if source == "outline":
+        radius = action.get("radius", 1)
+        if type(radius) is not int or radius not in (1, 2):
+            raise ValueError("大纲查阅半径只能是 1 或 2 段。")
+        first = max(0, focus - radius)
+        last = min(len(paragraphs), focus + radius + 1)
+        return {"paragraphs": _numbered(paragraphs, first, last)}
+
+    if source not in sources:
+        raise ValueError("请选择已提供的资料。")
+    query = _text(action, "query", 60).strip()
+    excerpts = []
+    end = 0
+    for match in re.finditer(re.escape(query), sources[source], re.IGNORECASE):
+        if match.start() < end:
+            continue
+        start = max(0, match.start() - 220)
+        end = match.end() + 220
+        excerpts.append(sources[source][start:end])
+        if len(excerpts) == 2:
+            break
+    return {"source": source, "query": query, "excerpts": excerpts}
+
+
+def _patch_segment(action: dict[str, Any], paragraph: str) -> tuple[str, str, str]:
+    before = _text(action, "before", MAX_PATCH_CHARS)
+    after = _text(action, "after", MAX_PATCH_CHARS)
+    if any(char in before or char in after for char in "\r\n") or re.match(
+        r"\s*(?:#{1,6}(?:\s|$)|\x60{3}|~{3})", after
+    ):
+        raise ValueError("修改限于段内文字，不能插入标题、代码围栏或换行。")
+    start = paragraph.find(before)
+    if before == after or start < 0 or start != paragraph.rfind(before):
+        raise ValueError("原文必须在目标段中精确匹配一次，且替换文本须有实际改动。")
+    return paragraph.replace(before, after, 1), before, after
+
+
+def review_outline(
+    draft: str,
+    *,
+    sources: Mapping[str, str],
+    call_model: Callable[[str], str],
+    require_reversal: bool,
+    max_steps: int = DEFAULT_MAX_STEPS,
+) -> OutlineReview:
+    """Expose a full scan and let the model choose one scoped action per call."""
+    if type(max_steps) is not int or max_steps < 1:
+        raise ValueError("ReAct 调用预算必须是正整数。")
+
+    parts = _PARAGRAPH_SEPARATORS.split(draft)
+    slots = [index for index in range(0, len(parts), 2) if parts[index].strip()]
+    paragraphs = [parts[index] for index in slots]
+    instructions = load_prompt("stages/06_outline_review.md")
+    actions: list[dict[str, Any]] = []
+    unresolved: list[dict[str, Any]] = []
+    observations: list[dict[str, Any]] = []
+    patch_counts: Counter[int] = Counter()
+    focus: int | None = None
+    issue = ""
+    stop_reason = "budget_exhausted"
+
+    for step in range(max_steps):
+        if not paragraphs:
+            stop_reason = "no_paragraphs"
+            break
+        visible = (
+            _numbered(paragraphs, 0, len(paragraphs))
+            if focus is None
+            else _numbered(paragraphs, max(0, focus - 1), min(len(paragraphs), focus + 2))
+        )
+        state = {
+            "remaining_calls": max_steps - step,
+            "require_reversal": require_reversal,
+            "sources": ["outline", *sources],
+            "paragraphs": visible,
+            "focus": None if focus is None else focus + 1,
+            "issue": issue,
+            "max_patch_chars": MAX_PATCH_CHARS,
+            "patches_remaining": {
+                index: MAX_PATCHES_PER_PARAGRAPH - patch_counts[index - 1] for index in visible
+            },
+            "closed_issues": [entry for entry in actions if entry["action"] == "close_issue"],
+            "observations": observations,
+        }
+        reply = call_model(f"{instructions}\n\n{json.dumps(state, ensure_ascii=False)}")
+        if not reply.strip():
+            actions.append({"action": "model_unavailable", "step": step + 1})
+            stop_reason = "model_unavailable"
+            break
+
+        try:
+            action = parse_json_reply(reply)
+            kind = action.get("action")
+            if kind == "finish":
+                if focus is not None:
+                    raise ValueError("请先结束当前疑点，再提交大纲。")
+                actions.append({"action": "finish", "step": step + 1})
+                stop_reason = "finished"
+                break
+
+            if kind == "close_issue":
+                if focus is None:
+                    raise ValueError("当前没有正在处理的疑点。")
+                resolution = action.get("resolution")
+                if resolution not in ("fixed", "no_issue", "unresolved"):
+                    raise ValueError("请选择有效的疑点处理结果。")
+                entry = {
+                    "action": kind, "step": step + 1, "paragraph": focus + 1,
+                    "issue": issue, "resolution": resolution,
+                }
+                actions.append(entry)
+                if resolution == "unresolved":
+                    unresolved.append({"paragraph": focus + 1, "issue": issue})
+                focus, issue = None, ""
+                observations = []
+                continue
+
+            if kind not in ("read_context", "patch_segment"):
+                raise ValueError("请从给定动作中选择一个。")
+            paragraph_id = action.get("paragraph")
+            if type(paragraph_id) is not int or not 1 <= paragraph_id <= len(paragraphs):
+                raise ValueError("请指定现有段落编号。")
+            index = paragraph_id - 1
+            if focus is not None and focus != index:
+                raise ValueError("请先结束当前疑点，再更换目标段落。")
+            current_issue = issue if focus is not None else _text(action, "issue", 160).strip()
+            entry = {"action": kind, "step": step + 1, "paragraph": paragraph_id, "issue": current_issue}
+
+            if kind == "read_context":
+                observation = _read_context(action, paragraphs, index, sources)
+                entry["source"] = action["source"]
+                if "query" in observation:
+                    entry["query"] = observation["query"]
+                    entry["matches"] = len(observation["excerpts"])
+                else:
+                    entry["read_paragraphs"] = list(observation["paragraphs"])
+            else:
+                if patch_counts[index] >= MAX_PATCHES_PER_PARAGRAPH:
+                    raise ValueError("本段修改次数已达上限。")
+                paragraphs[index], before, after = _patch_segment(action, paragraphs[index])
+                patch_counts[index] += 1
+                entry.update(before=before, after=after)
+                observation = {"patched_paragraph": paragraph_id, "before": before, "after": after}
+
+            focus, issue = index, current_issue
+            actions.append(entry)
+            observations.append(observation)
+        except ValueError as exc:
+            observation = {"error": str(exc)}
+            actions.append({"action": "rejected", "step": step + 1, **observation})
+            observations.append(observation)
+
+    if focus is not None:
+        unresolved.append({"paragraph": focus + 1, "issue": issue})
+    for slot, paragraph in zip(slots, paragraphs):
+        parts[slot] = paragraph
+    return OutlineReview("".join(parts), stop_reason, actions, unresolved)

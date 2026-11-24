@@ -23,6 +23,7 @@ class StepStatus(str, Enum):
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
     FAILED = "failed"
+    NEEDS_REVIEW = "needs_review"
     SKIPPED = "skipped"
 
 
@@ -31,6 +32,7 @@ class PlanStatus(str, Enum):
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
+    NEEDS_REVIEW = "needs_review"
 
 
 @dataclass
@@ -230,7 +232,7 @@ def build_drama_plan(
                 f"参考 world_bible、story_plan、retrieval_emotion 与 retrieval_reversal，为 {label} 生成连续剧情大纲"
                 "（约 1800–2000 字）；将感情库互动与反转落差落地进连续因果链并扩展；"
                 "产出 agent_workspace/outline_E1-E10.md；"
-                "本步需逻辑 Judge 迭代。"
+                "先做 ReAct 自检与局部修订，再由 Judge 验收整篇。"
             ),
             agent_count=1,
             model=outline_model,

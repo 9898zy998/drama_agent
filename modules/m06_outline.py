@@ -1,19 +1,22 @@
-"""模块 6：基于 world_bible + story_plan + retrieval_emotion + retrieval_reversal 生成 outline，并做逻辑 Judge 迭代。"""
+"""模块 6：生成大纲，执行 ReAct 自检及整篇最终验收。"""
 
 from __future__ import annotations
 
 import json
 import logging
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 from modules.m01_plan import DEFAULT_OUTLINE_MODEL
+from modules.outline_review import parse_json_reply, review_outline
 from prompt_loader import render_prompt
 
 logger = logging.getLogger(__name__)
 
 OUTLINE_FILENAME = "outline_E1-E10.md"
 WORLD_BIBLE_FILENAME = "world_bible.md"
+CHARACTER_BIBLE_FILENAME = "character_bible.md"
 STORY_PLAN_FILENAME = "story_plan.md"
 RETRIEVAL_EMOTION_FILENAME = "retrieval_emotion.md"
 RETRIEVAL_REVERSAL_FILENAME = "retrieval_reversal.md"
@@ -27,6 +30,12 @@ WORKER_PROMPT_NOEMO_NOREV = "stages/06_outline_noemo_norev.md"
 
 DEFAULT_MAX_JUDGE_RETRIES = 3
 JUDGE_PASS_SCORE = 85
+
+
+class OutlineNeedsReview(RuntimeError):
+    def __init__(self, candidate_path: Path, feedback: str) -> None:
+        self.candidate_path = candidate_path
+        super().__init__(f"大纲待复核：{candidate_path}。{feedback}")
 
 
 def build_outline_worker_prompt(
@@ -78,21 +87,31 @@ def build_outline_judge_prompt(
     output: str,
     use_emotion: bool = True,
     use_reversal: bool = True,
+    final_review: bool = False,
 ) -> str:
-    return render_prompt(
+    prompt = render_prompt(
         JUDGE_PROMPT if use_emotion else JUDGE_PROMPT_NOEMO,
         SOURCE=source.strip() or "（无源材料）",
         OUTPUT=output.strip() or "（无产出）",
         REVERSAL_CHECK=_REVERSAL_CHECK_ON if use_reversal else _REVERSAL_CHECK_OFF,
     )
+    if final_review:
+        prompt += (
+            "\n\n本次是整篇大纲的最终验收。核对跨段人物的知情与物件状态能否接续，"
+            "并核对最后一段是否实际到达源材料要求的结束状态且停在该边界。"
+            "出现实质矛盾或越界时，返回 done=false，并说明对应情节和原因。"
+        )
+    return prompt
 
 
-def _call_llm(prompt: str, model: str, temperature: float) -> str:
+def _call_llm(prompt: str, model: str, temperature: float, *, request_attempts: int = 3) -> str:
     from utils import code_lab
 
     model_name = (model or DEFAULT_OUTLINE_MODEL).strip() or DEFAULT_OUTLINE_MODEL
     try:
-        _, text = code_lab(prompt, model=model_name, temperature=temperature)
+        _, text = code_lab(
+            prompt, model=model_name, temperature=temperature, max_retries=request_attempts
+        )
         return (text or "").strip()
     except Exception as exc:
         logger.warning("outline LLM failed: %s", type(exc).__name__)
@@ -108,9 +127,23 @@ def _normalize_markdown(body: str, title: str = "outline") -> str:
     return text
 
 
-def _parse_judge_verdict(text: str) -> dict[str, Any]:
-    from utils import extract_json_from_advice_file
+def _parse_judge_verdict(text: str, *, strict: bool = False) -> dict[str, Any]:
+    if strict:
+        try:
+            data = parse_json_reply(text)
+            done, score = data.get("done"), data.get("score")
+            if type(done) is not bool or type(score) is not int or not 0 <= score <= 100:
+                raise ValueError("Judge 的 done 或 score 无效。")
+        except ValueError:
+            return {"done": False, "score": 0, "feedback": "Judge 未返回有效验收结果。"}
+        feedback = data.get("feedback")
+        return {
+            "done": done and score > JUDGE_PASS_SCORE,
+            "score": score,
+            "feedback": feedback.strip() if isinstance(feedback, str) else "",
+        }
 
+    from utils import extract_json_from_advice_file
     try:
         data = extract_json_from_advice_file(text or "")
     except Exception:
@@ -137,15 +170,31 @@ def judge_outline(
     temperature: float = 0.0,
     use_emotion: bool = True,
     use_reversal: bool = True,
+    final_review: bool = False,
 ) -> dict[str, Any]:
     prompt = build_outline_judge_prompt(
         source=source,
         output=output,
         use_emotion=use_emotion,
         use_reversal=use_reversal,
+        final_review=final_review,
     )
-    raw = _call_llm(prompt, model=model, temperature=temperature)
-    return _parse_judge_verdict(raw)
+    raw = _call_llm(
+        prompt, model=model, temperature=temperature, request_attempts=1 if final_review else 3
+    )
+    return _parse_judge_verdict(raw, strict=final_review)
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    temporary_path: Path | None = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as file:
+            temporary_path = Path(file.name)
+            file.write(text)
+        temporary_path.replace(path)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
 
 
 def run_outline(
@@ -161,11 +210,14 @@ def run_outline(
     judge_meta_filename: str = "outline_judge.json",
     reversal_filename: str = RETRIEVAL_REVERSAL_FILENAME,
     worker_prompt_name: str | None = None,
+    outline_mode: str = "react",
 ) -> Path:
-    """读 world_bible + story_plan + retrieval_emotion（+ retrieval_reversal）→ 扩写大纲 → Judge 迭代 → 落盘。
+    """生成通过最终验收的大纲。legacy 模式用于复现原有整篇迭代。
 
     use_emotion=False 不读 retrieval_emotion。use_reversal=False 不读 retrieval_reversal，并改用去掉反转用法的 prompt。
     """
+    if outline_mode not in ("react", "legacy"):
+        raise ValueError(f"未知大纲模式：{outline_mode}")
     workspace = Path(workspace_dir)
     workspace.mkdir(parents=True, exist_ok=True)
 
@@ -200,13 +252,8 @@ def run_outline(
         source += f"\n\n## retrieval_emotion\n\n{retrieval_emotion.strip()}"
 
     judge_model_name = (judge_model or model or DEFAULT_OUTLINE_MODEL).strip()
-    previous = ""
-    feedback = ""
-    final_body = ""
-    last_verdict: dict[str, Any] = {"done": False, "score": 0, "feedback": ""}
 
-    attempts = max(1, int(max_retries))
-    for round_idx in range(attempts):
+    def generate(previous: str = "", feedback: str = "") -> str:
         worker_prompt = build_outline_worker_prompt(
             world_bible=world_bible,
             story_plan=story_plan,
@@ -218,8 +265,73 @@ def run_outline(
             use_reversal=use_reversal,
             worker_prompt_name=worker_prompt_name,
         )
-        raw = _call_llm(worker_prompt, model=model, temperature=temperature)
-        body = _normalize_markdown(raw)
+        return _call_llm(worker_prompt, model=model, temperature=temperature)
+
+    if outline_mode == "react":
+        draft = generate()
+        if not draft.strip():
+            raise RuntimeError("大纲初稿为空，无法自检或验收。")
+        sources = {"world_bible": world_bible, "story_plan": story_plan}
+        character_path = workspace / CHARACTER_BIBLE_FILENAME
+        if character_path.is_file():
+            sources["character_bible"] = character_path.read_text(encoding="utf-8")
+            source += f"\n\n## character_bible\n{sources['character_bible'].strip()}"
+        if use_emotion:
+            sources["retrieval_emotion"] = retrieval_emotion
+        if use_reversal:
+            sources["retrieval_reversal"] = retrieval_reversal
+        review = review_outline(
+            _normalize_markdown(draft),
+            sources=sources,
+            call_model=lambda prompt: _call_llm(
+                prompt, model=model, temperature=temperature, request_attempts=1
+            ),
+            require_reversal=use_reversal,
+        )
+        if review.stop_reason == "no_paragraphs":
+            raise RuntimeError("大纲初稿缺少可自检的正文。")
+        verdict = judge_outline(
+            source=source,
+            output=review.body,
+            model=judge_model_name,
+            use_emotion=use_emotion,
+            use_reversal=use_reversal,
+            final_review=True,
+        )
+        accepted = verdict["done"]
+        result_path = out_path if accepted else out_path.with_stem(f"{out_path.stem}.candidate")
+        if not accepted and not verdict["feedback"]:
+            verdict["feedback"] = "大纲未达到最终验收要求。"
+        meta = {
+            **verdict,
+            "status": "approved" if accepted else "needs_review",
+            "outline_mode": outline_mode,
+            "use_reversal": use_reversal,
+            "char_count": len(review.body),
+            "output": str(result_path),
+            "self_review": {
+                "stop_reason": review.stop_reason,
+                "actions": review.actions,
+                "unresolved": review.unresolved,
+            },
+        }
+        _write_atomic(result_path, review.body)
+        _write_atomic(workspace / judge_meta_filename, json.dumps(meta, ensure_ascii=False, indent=2))
+        logger.info(
+            "outline final judge done=%s score=%s react_calls=%s stop=%s",
+            accepted, verdict["score"], len(review.actions), review.stop_reason,
+        )
+        if not accepted:
+            raise OutlineNeedsReview(result_path, verdict["feedback"])
+        return out_path
+
+    previous = ""
+    feedback = ""
+    final_body = ""
+    last_verdict: dict[str, Any] = {"done": False, "score": 0, "feedback": ""}
+    attempts = max(1, int(max_retries))
+    for round_idx in range(attempts):
+        body = _normalize_markdown(generate(previous, feedback))
         previous = body
         final_body = body
 

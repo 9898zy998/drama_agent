@@ -8,13 +8,13 @@ import time
 import uuid
 from pathlib import Path
 
-from modules.m01_plan import Plan, PlanStep, StepStatus, build_drama_plan
+from modules.m01_plan import Plan, PlanStatus, PlanStep, StepStatus, build_drama_plan
 from modules.m02_world_bible import run_world_bible
 from modules.m03_character_bible import run_character_bible
 from modules.m04_story_plan import parse_episode_range, run_story_plan
 from modules.m05_retrieve_emotion import run_retrieve_emotion
 from modules.m05b_retrieve_reversal import run_retrieve_reversal
-from modules.m06_outline import run_outline
+from modules.m06_outline import OutlineNeedsReview, run_outline
 from modules.m07_division import run_division
 from modules.m08_episode import run_episodes
 
@@ -252,6 +252,7 @@ def run_module6_outline(
     plan_store_dir: Path,
     use_emotion: bool = True,
     use_reversal: bool = True,
+    outline_mode: str = "react",
 ) -> Path:
     """执行计划中的 outline_batch 步，写入 outline_E1-E10.md 并回写 plan。"""
     step = _find_step(plan, "outline_batch")
@@ -259,6 +260,10 @@ def run_module6_outline(
         raise RuntimeError("计划中缺少 step_type=outline_batch 的步骤")
 
     step.status = StepStatus.IN_PROGRESS.value
+    step.result = ""
+    step.judge_feedback = ""
+    if plan.status == PlanStatus.NEEDS_REVIEW.value:
+        plan.status = PlanStatus.RUNNING.value
     save_plan(plan, plan_store_dir)
 
     try:
@@ -267,10 +272,19 @@ def run_module6_outline(
             model=step.model,
             use_emotion=use_emotion,
             use_reversal=use_reversal,
+            outline_mode=outline_mode,
         )
+    except OutlineNeedsReview as exc:
+        step.status = StepStatus.NEEDS_REVIEW.value
+        step.result = str(exc.candidate_path)
+        step.judge_feedback = str(exc)
+        plan.status = PlanStatus.NEEDS_REVIEW.value
+        save_plan(plan, plan_store_dir)
+        raise
     except Exception as exc:
         step.status = StepStatus.FAILED.value
         step.judge_feedback = str(exc)
+        plan.status = PlanStatus.FAILED.value
         save_plan(plan, plan_store_dir)
         raise
 
@@ -377,7 +391,7 @@ def run_module8_episode(
 # ================================== 上面是模块8 ==================================
 
 
-def run_outline_from_candidates(workspace_dir: Path, k: int) -> None:
+def run_outline_from_candidates(workspace_dir: Path, k: int, *, outline_mode: str = "react") -> None:
     """用已写好的 10 条或 20 条反转候选，只重跑 outline。"""
     src = f"retrieval_reversal_{k}.md"
     out = f"outline_E1-E10_k{k}.md"
@@ -392,29 +406,32 @@ def run_outline_from_candidates(workspace_dir: Path, k: int) -> None:
         reversal_filename=src,
         output_filename=out,
         judge_meta_filename=meta,
+        outline_mode=outline_mode,
     )
     print(f"[候选{k}] outline -> {path}")
 
 
-def run_reversal_ablation(workspace_dir: Path) -> None:
+def run_reversal_ablation(workspace_dir: Path, *, outline_mode: str = "react") -> None:
     """同一份 story_plan 上各跑一遍有反转、无反转的 outline，不重跑前面的模块。"""
     print(f"[消融] 工作区 {workspace_dir}")
-    rev_path = run_outline(
-        workspace_dir,
-        use_emotion=True,
-        use_reversal=True,
-        output_filename="outline_E1-E10_rev.md",
-        judge_meta_filename="outline_rev_judge.json",
-    )
-    print(f"[消融] 有反转 -> {rev_path}")
-    norev_path = run_outline(
-        workspace_dir,
-        use_emotion=True,
-        use_reversal=False,
-        output_filename="outline_E1-E10_norev.md",
-        judge_meta_filename="outline_norev_judge.json",
-    )
-    print(f"[消融] 无反转 -> {norev_path}")
+    rejected: list[OutlineNeedsReview] = []
+    for use_reversal, suffix, label in ((True, "rev", "有反转"), (False, "norev", "无反转")):
+        try:
+            path = run_outline(
+                workspace_dir,
+                use_emotion=True,
+                use_reversal=use_reversal,
+                output_filename=f"outline_E1-E10_{suffix}.md",
+                judge_meta_filename=f"outline_{suffix}_judge.json",
+                outline_mode=outline_mode,
+            )
+        except OutlineNeedsReview as exc:
+            rejected.append(exc)
+            print(f"[消融] {label} -> {exc}")
+        else:
+            print(f"[消融] {label} -> {path}")
+    if rejected:
+        raise rejected[0]
 
 
 def main() -> None:
@@ -474,6 +491,12 @@ def main() -> None:
             "各写一份有反转和无反转的 outline 后退出"
         ),
     )
+    parser.add_argument(
+        "--outline-mode",
+        choices=("react", "legacy"),
+        default="react",
+        help="大纲模式：react 自检并最终验收一次（默认），legacy 复现原有整篇评审迭代",
+    )
     args = parser.parse_args()
     use_emotion = not args.no_emotion
     use_reversal = not args.no_reversal
@@ -481,9 +504,9 @@ def main() -> None:
     if args.outline_k or args.ablation_reversal:
         workspace_dir = Path(args.workspace) if args.workspace else DEFAULT_WORKSPACE
         if args.outline_k:
-            run_outline_from_candidates(workspace_dir, args.outline_k)
+            run_outline_from_candidates(workspace_dir, args.outline_k, outline_mode=args.outline_mode)
         if args.ablation_reversal:
-            run_reversal_ablation(workspace_dir)
+            run_reversal_ablation(workspace_dir, outline_mode=args.outline_mode)
         return
 
     if not args.input_file:
@@ -555,6 +578,7 @@ def main() -> None:
         plan_store_dir=plan_store_dir,
         use_emotion=use_emotion,
         use_reversal=use_reversal,
+        outline_mode=args.outline_mode,
     )
     print(f"[模块6] outline -> {outline_path}")
 
@@ -574,7 +598,10 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except OutlineNeedsReview as exc:
+        raise SystemExit(str(exc)) from None
 
 #cd /data/flux/zhangruizhi/agent_new && python agent.py --input-file 世界观.txt
 
