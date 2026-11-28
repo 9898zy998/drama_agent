@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密完整，人物动机清晰且符合病痛隐忍与复仇误会的主线设定。每集段末悬念卡点准确切在结果兑现前一拍，下一段首句均能承接上一段结尾冲突。身体状态连续且符合重病剧烈推搡的合理升级，各集互动形式多样不重复，情感钩子占比达标，逻辑合格。\n\n钩子不合格：\n- 第4段结尾「在拐角处伸手拦住江星夜去路。」：和上一段同为越界\n- 第6段结尾「江若寒在偏厅门外侧身拦住她，沉声警告：“江则海给你的东西，碰了就是万劫不复。”」：和上一段同为误会\n- 第7段结尾「咬牙将录音笔按在桌上：“三年前你害死他，三年后我让你拿整个江氏来赔！”」：和上一段同为误会\n- 第10段结尾「江星夜挥起棒球棍狠狠砸向江若寒。」：和上一段同为背叛",
+  "hook_problems": 4,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 142,
+  "round": 5,
+  "use_reversal": false,
+  "char_count": 2862,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_v3_ablation/你藏于星夜_第1-10集/outline_E1-E10.md"
+}

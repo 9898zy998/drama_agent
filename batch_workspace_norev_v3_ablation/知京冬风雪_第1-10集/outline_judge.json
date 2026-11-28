@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果逻辑严密，人物动机自然且行动连贯。各集结尾均精准切在动作或台词落地前一拍，下一集开头承接紧密顺畅，情感钩子占比充足且无同类型重复堆叠，符合全部验收标准。\n\n钩子不合格：\n- 第2段结尾「跳动的火苗映在两人眼底，林知允动了动冻僵的嘴唇低声问：“先生，我们认识吗？”」：和上一段同为越界\n- 第3段结尾「她低头看着纸片上刚劲的字迹，指腹在名字上按了一下。」：和上一段同为越界",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 159,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 2810,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_v3_ablation/知京冬风雪_第1-10集/outline_E1-E10.md"
+}

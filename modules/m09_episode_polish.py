@@ -27,9 +27,13 @@ EPISODES_FILENAME = "episodes_E1-E10.md"
 CHARACTER_BIBLE_FILENAME = "character_bible.md"
 FLUENT_FILENAME = "episodes_fluent_E1-E10.md"
 POLISH_PROMPT = "stages/09_episode_polish.md"
+LINE_PROMPT = "stages/09_episode_polish_lines.md"
+_QUOTE_RE = re.compile(r"“([^”]*)”|「([^」]*)」|\"([^\"]*)\"")
+_SPEECH_PREFIX_RE = re.compile(r"(?:说|道|问|喊|喝|称|一句|警告|声明|反问|吩咐|命令)[：:]*$")
 CHECK_PROMPT = "stages/09_episode_polish_check.md"
 ANNOTATE_PROMPT = "stages/08_episode_annotate.md"
 DEFAULT_POLISH_RETRIES = 2
+DEFAULT_POLISH_FIX_ROUNDS = 3
 _FIELD_RE = re.compile(r"【(正文|反转|钩子|重点)】")
 
 
@@ -48,6 +52,124 @@ def parse_episode_file(text: str) -> dict[int, dict[str, str]]:
             fields[key] = value.strip().strip("-").strip()
         parsed[n] = fields
     return parsed
+
+
+def extract_language(text: str) -> list[dict[str, Any]]:
+    """抽出这一集里说出口的话。书名、绰号这类短引号不算。"""
+    lines: list[dict[str, Any]] = []
+    for match in _QUOTE_RE.finditer(text or ""):
+        inner = next(group for group in match.groups() if group is not None).strip()
+        prefix = text[max(0, match.start() - 8) : match.start()]
+        spoken = bool(_SPEECH_PREFIX_RE.search(prefix))
+        if spoken and len(inner) < 2:
+            continue
+        if not spoken and len(inner) < 8:
+            continue
+        lines.append(
+            {
+                "id": len(lines) + 1,
+                "原文": inner,
+                "start": match.start(),
+                "end": match.end(),
+                "open": text[match.start()],
+                "close": text[match.end() - 1],
+                "前文": prefix.strip(),
+            }
+        )
+    return lines
+
+
+def _with_slots(text: str, lines: list[dict[str, Any]]) -> str:
+    out = text
+    for line in reversed(lines):
+        out = out[: line["start"]] + f"〔语言{line['id']}〕" + out[line["end"] :]
+    return out
+
+
+def _apply_lines(text: str, lines: list[dict[str, Any]], revised: dict[int, str]) -> str:
+    out = text
+    for line in reversed(lines):
+        words = revised.get(line["id"], "").strip().strip("“”「」\"")
+        if not words:
+            continue
+        out = out[: line["start"]] + f"{line['open']}{words}{line['close']}" + out[line["end"] :]
+    return out
+
+
+def _parse_line_edits(raw: str) -> dict[int, str]:
+    from utils import extract_json_from_advice_file
+
+    try:
+        data = extract_json_from_advice_file(raw or "")
+    except Exception:
+        data = {}
+    edits: dict[int, str] = {}
+    items = data.get("语言") if isinstance(data, dict) else None
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        number = _as_int(item.get("id"))
+        if number is None:
+            continue
+        edits[number] = str(item.get("改") or "").strip()
+    return edits
+
+
+def _feedback_for_episode(feedback: str, number: int) -> str:
+    """只留下点名这一集的问题，避免 E1 被误当成 E10。"""
+    pattern = re.compile(rf"(?:^|\s)(?:E{number}|第{number}集)[：:]")
+    picked = [line.strip() for line in (feedback or "").splitlines() if pattern.search(line)]
+    return "\n".join(picked)
+
+
+def _revise_episode_lines(
+    episodes: dict[int, dict[str, str]],
+    *,
+    model: str,
+    temperature: float,
+    feedback: str,
+) -> dict[int, str]:
+    """每集抽出语言，连同本集背景交给模型，只替换这些话。
+
+    已有判定意见时，只重改被点名的集，而且改的是上一轮正文里的那句话。
+    """
+    revised: dict[int, str] = {}
+    ordered = sorted(episodes)
+    for index, number in enumerate(ordered):
+        body = episodes[number].get("正文", "")
+        episode_feedback = _feedback_for_episode(feedback, number) if feedback.strip() else ""
+        if feedback.strip() and not episode_feedback:
+            revised[number] = body
+            continue
+        lines = extract_language(body)
+        logger.info("episode polish lines E%s count=%s", number, len(lines))
+        if not lines:
+            revised[number] = body
+            continue
+        previous = ""
+        if index:
+            earlier = _sentences(episodes[ordered[index - 1]].get("正文", ""))
+            previous = earlier[-1] if earlier else ""
+        listed = "\n".join(
+            f"{line['id']}. 前文：{line['前文'] or '（无）'} 原话：{line['原文']}" for line in lines
+        )
+        shown_feedback = episode_feedback or "（无）"
+        if episode_feedback:
+            shown_feedback += "\n点名的原话必须改掉，不能原样再输出。"
+        raw = call_llm(
+            render_prompt(
+                LINE_PROMPT,
+                PREVIOUS=previous or "（无，这是第一集）",
+                BACKGROUND=_with_slots(body, lines),
+                LINES=listed,
+                FEEDBACK=shown_feedback,
+            ),
+            model,
+            temperature,
+            tag="episode-polish-lines",
+        )
+        revised[number] = _apply_lines(body, lines, _parse_line_edits(raw))
+    return revised
 
 
 def _show(episodes: dict[int, dict[str, str]], field: str = "正文") -> str:
@@ -154,14 +276,12 @@ def run_episode_polish(
     *,
     model: str = DEFAULT_EPISODE_MODEL,
     temperature: float = 0.2,
-    max_retries: int = DEFAULT_POLISH_RETRIES,
+    max_retries: int = DEFAULT_POLISH_FIX_ROUNDS,
     episode_count: int = DEFAULT_EPISODE_COUNT,
     episode_start: int = 1,
     **_ignored: Any,
 ) -> Path:
-    """读 episodes 定稿，改写各集正文，再按新正文重标反转、钩子、重点。"""
-    from utils import extract_json_from_advice_file
-
+    """读 episodes 定稿，抽出每集的话连同背景改顺，再重标反转、钩子、重点。"""
     workspace = Path(workspace_dir)
     source_path = workspace / EPISODES_FILENAME
     if not source_path.is_file():
@@ -180,40 +300,28 @@ def run_episode_polish(
     feedback = ""
     best_text: dict[int, str] | None = None
     best_problems: list[str] | None = None
+    current = {n: dict(fields) for n, fields in original.items()}
     for round_idx in range(max(1, int(max_retries))):
-        raw = call_llm(
-            render_prompt(
-                POLISH_PROMPT,
-                CHARACTERS=characters.strip() or "（无）",
-                FEEDBACK=feedback or "（无）",
-                EPISODES=_show(original),
-            ),
-            model,
-            temperature,
-            tag="episode-polish",
-        )
-        try:
-            data = extract_json_from_advice_file(raw)
-        except Exception:
-            data = {}
-        revised_abs: dict[int, str] = {}
-        for item in (data.get("集") if isinstance(data, dict) else None) or []:
-            if not isinstance(item, dict):
-                continue
-            n = _as_int(item.get("集"))
-            if n is None:
-                continue
-            revised_abs[n] = _one_line_keep_sentences(item.get("正文"))
+        revised_abs = {
+            n: _one_line_keep_sentences(text)
+            for n, text in _revise_episode_lines(
+                current, model=model, temperature=temperature, feedback=feedback
+            ).items()
+        }
         problems = _length_problems(original, revised_abs)
         if not problems and len(revised_abs) == len(original):
             problems = _check_problems(original, revised_abs, characters, model)
         logger.info("episode polish round=%s problems=%s", round_idx + 1, len(problems))
-        if best_problems is None or len(problems) < len(best_problems):
+        if best_problems is None or len(problems) <= len(best_problems):
             best_text = revised_abs
             best_problems = problems
         if not problems:
             break
         feedback = "\n".join(f"- {item}" for item in problems)
+        current = {
+            n: {**original[n], "正文": revised_abs.get(n, current[n].get("正文", ""))}
+            for n in numbers
+        }
 
     chosen = best_text or {}
     polished = {

@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密连贯，人物行动与心理动机完全符合设定。每一段结尾均切在悬念与动作结果兑现前一拍，下一段承接自然，情感钩子占比充足（9/10），人物互动分寸把握得当，整体逻辑优秀。\n\n钩子不合格：\n- 第3段结尾「袁逐风收回手，看着她紧绷的肩膀说：“吃顿便饭而已，你不用像防贼一样防着我。”」：和上一段同为越界\n- 第8段结尾「两人走下台阶踏入积雪的长街，林知允停下脚步转过身，通红的眼睛看着袁逐风说：“你刚才全看见了，我就是这么不堪的人，你别跟着」：和上一段同为拒绝或选了别人",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 3,
+  "round": 5,
+  "use_reversal": false,
+  "char_count": 1690,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_v3_noemo/知京冬风雪_第1-10集/outline_E1-E10.md"
+}

@@ -1,0 +1,12 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密，人物动机清晰且符合当前敌对与深情的情感阶段；每集结尾均切在悬念与行动的高点，身体状态与道具线索承接自然，情感张力与戏剧冲突饱满。\n\n钩子不合格：\n- 第8段结尾「次日黄昏，江星夜收到老宅安保系统的警报提醒，驱车赶往老宅，一推开大铁门，江若寒正站在满院的黄光里等她。」：最后一句不是动作、来人或台词",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 96,
+  "round": 5,
+  "use_reversal": false,
+  "char_count": 3378,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev/你藏于星夜_第1-10集/outline_E1-E10.md"
+}

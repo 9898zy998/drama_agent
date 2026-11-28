@@ -1,0 +1,47 @@
+{
+  "arcs": [
+    {
+      "a_name": "江星夜",
+      "b_name": "江若寒",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "江若寒",
+      "b_name": "江星夜",
+      "start": "深情",
+      "end": "深情"
+    },
+    {
+      "a_name": "江星夜",
+      "b_name": "江则海",
+      "start": "排斥",
+      "end": "排斥"
+    },
+    {
+      "a_name": "江则海",
+      "b_name": "江星夜",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "江若寒",
+      "b_name": "江则海",
+      "start": "排斥",
+      "end": "排斥"
+    },
+    {
+      "a_name": "江则海",
+      "b_name": "江若寒",
+      "start": "敌对",
+      "end": "敌对"
+    }
+  ],
+  "stage_pairs": [
+    "敌对|深情"
+  ],
+  "sample_count": 20,
+  "seed": 203,
+  "rules_path": "/data/flux/zhangruizhi/SKILL/reference_关系提取/关系规则库_聚类.json",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_shangbanb_v2/你藏于星夜_第1-10集/retrieval_emotion.md"
+}

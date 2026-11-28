@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "E10：屏幕上赫然显示着半年前数笔巨额转账，以及“包夜陪酒哄开心”“包夜陪酒哄开心”的离谱备注，属于改稿新增或删掉了原稿里的事件、人物或结果"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_v3/姐姐结婚后，我被姐夫他弟宠上天_第1-10集/episodes_fluent_E1-E10.md"
+}

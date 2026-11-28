@@ -124,7 +124,7 @@ def run_module2b_world_reversal(
     workspace_dir: Path,
     plan_store_dir: Path,
 ) -> Path:
-    """执行 world_reversal：检索相似背景反转，把五个事件融进概述。"""
+    """执行 world_reversal：按局部处境检索事件回应，通过适配核验后融入概述。"""
     step = _find_step(plan, "world_reversal")
     if step is None:
         raise RuntimeError("计划中缺少 step_type=world_reversal 的步骤")
@@ -199,7 +199,7 @@ def run_module5_retrieve_emotion(
     workspace_dir: Path,
     plan_store_dir: Path,
 ) -> Path:
-    """执行计划中的 retrieve_emotion 步：按 character_bible 双方感情抽库。"""
+    """执行计划中的 retrieve_emotion 步：按场景确定副标签，并检索改写素材。"""
     step = _find_step(plan, "retrieve_emotion")
     if step is None:
         raise RuntimeError("计划中缺少 step_type=retrieve_emotion 的步骤")

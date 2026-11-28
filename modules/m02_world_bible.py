@@ -118,9 +118,28 @@ def _parse_judge_verdict(text: str) -> dict[str, Any]:
 
 
 def judge_world_bible(*, source: str, output: str, model: str, temperature: float = 0.0) -> dict[str, Any]:
+    from modules.object_check import format_object_feedback, object_use_problems
+
     prompt = build_world_bible_judge_prompt(source=source, output=output)
     raw = _call_llm(prompt, model=model, temperature=temperature)
-    return _parse_judge_verdict(raw)
+    verdict = _parse_judge_verdict(raw)
+    problems = object_use_problems(output, model=model)
+    if not problems:
+        return verdict
+    note = format_object_feedback(problems)
+    verdict["score"] = min(int(verdict.get("score") or 0), 60)
+    verdict["done"] = False
+    verdict["feedback"] = f"{note}\n{verdict.get('feedback', '')}".strip()
+    issues = verdict.get("issues") if isinstance(verdict.get("issues"), list) else []
+    for item in problems:
+        issues.append({
+            "type": "物件不成立",
+            "quote": item["原文"],
+            "problem": item["理由"],
+            "fix": "删掉这个部件，或改成这件东西实际能做的动作。",
+        })
+    verdict["issues"] = issues
+    return verdict
 
 
 def run_world_bible(

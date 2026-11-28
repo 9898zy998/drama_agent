@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 96,
+  "feedback": "因果逻辑严密，身体状态与情绪推进连续，分寸拿捏合理，每段结尾均精准切在结果兑现前一拍，且下一段开头承接自然，情感钩子占比达标。\n\n钩子不合格：\n- 第8段结尾「江若寒脸色骤变欲言又止，窗外院中突然亮起了一整片星星灯的光芒。」：最后一句不是动作、来人或台词",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 130,
+  "round": 2,
+  "use_reversal": false,
+  "char_count": 2349,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_shangbanb_v2/你藏于星夜_第1-10集/outline_E1-E10.md"
+}

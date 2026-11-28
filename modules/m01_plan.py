@@ -12,7 +12,7 @@ DEFAULT_EPISODE_COUNT = 10
 DEFAULT_WORLD_MODEL = "gemini-3.7-flash"
 DEFAULT_CHARACTER_MODEL = "gemini-3.7-flash"
 DEFAULT_STORY_PLAN_MODEL = "gemini-3.7-flash"
-DEFAULT_STORY_PLAN_JUDGE_MODEL = "gpt-5.5"
+DEFAULT_STORY_PLAN_JUDGE_MODEL = "gemini-3.8-flash"
 DEFAULT_OUTLINE_MODEL = "gemini-3.8-flash"
 DEFAULT_DIVISION_MODEL = "gemini-3.8-flash"
 DEFAULT_EPISODE_MODEL = "gemini-3.8-flash"
@@ -227,8 +227,8 @@ def build_drama_plan(
             id=5,
             name="感情库抽取（retrieve_emotion）",
             description=(
-                "根据 character_bible 中双方感情的起始/结束阶段，"
-                "从感情规则库抽取对应阶段互动素材；"
+                "先把当前梗概拆成场景并确定每场副标签，"
+                "再按场景检索符合这些标签的素材，以及同一阶段里随机抽取的素材，供逐场改写；"
                 "产出 agent_workspace/retrieval_emotion.md。"
             ),
             agent_count=1,

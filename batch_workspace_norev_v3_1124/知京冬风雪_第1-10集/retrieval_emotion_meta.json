@@ -1,0 +1,35 @@
+{
+  "arcs": [
+    {
+      "a_name": "林知允",
+      "b_name": "袁逐风",
+      "start": "动心",
+      "end": "动心"
+    },
+    {
+      "a_name": "袁逐风",
+      "b_name": "林知允",
+      "start": "动心",
+      "end": "动心"
+    },
+    {
+      "a_name": "林知允",
+      "b_name": "林母",
+      "start": "敌对",
+      "end": "敌对"
+    },
+    {
+      "a_name": "林母",
+      "b_name": "林知允",
+      "start": "敌对",
+      "end": "敌对"
+    }
+  ],
+  "stage_pairs": [
+    "动心|动心"
+  ],
+  "sample_count": 27,
+  "seed": 203,
+  "rules_path": "/data/flux/zhangruizhi/SKILL/reference_关系提取/关系规则库_聚类.json",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_shangbanb_v2/知京冬风雪_第1-10集/retrieval_emotion.md"
+}

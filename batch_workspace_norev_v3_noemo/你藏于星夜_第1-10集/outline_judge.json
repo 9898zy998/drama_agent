@@ -1,0 +1,14 @@
+{
+  "done": true,
+  "score": 95,
+  "feedback": "大纲因果逻辑完整严密，人物行动动机明确且符合各自处境；身体状态与病痛前后连续；每集结尾均精准切在结果兑现前一拍，且场景承接自然，情感钩子占比达标，整体节奏与戏剧张力把控优秀。",
+  "hook_problems": 0,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 7,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 1767,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_v3_noemo/你藏于星夜_第1-10集/outline_E1-E10.md"
+}
