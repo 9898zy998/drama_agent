@@ -1,0 +1,17 @@
+{
+  "landing": "停在徐溺当面将婚约推回楚明瑶怀里反讽其心虚，借势挽住现身走近的傅归渡反击使楚明瑶哑口无言，并当面要求傅归渡在约定的三日期限内处理好婚约、给出明确答复那一刻。",
+  "forbidden": "禁止提前描写三日期限届满后傅归渡如何公开废约与反制楚家；禁止提前揭晓徐溺当年被拐卖前的真实豪门身世；禁止提前描写褚颂公开伪造印鉴档案。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/掌心暗渡_第51-60集/outline_E1-E10.md",
+  "output_hash": "cacb0c91dfe37255b4bd4c95e4b29a21"
+}

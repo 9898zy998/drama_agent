@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "E44：徐嘉畅脱口喊道“宋宇今晚去包厢闹事，跟我一点关系都没有！”及沈乐欢驳斥“我们谁都没提过宋宇去包厢闹过”，属于第5类（前文设定宋宇闹事地点为商业宴会大厅掀桌，从未提及包厢，此处突兀引入“包厢”作为抓把柄的依据，事实与前文脱节且台词逻辑不通）"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "batch_workspace_norev_v3_backstory/一见你就笑_第41-50集/episodes_fluent_E1-E10.md"
+}

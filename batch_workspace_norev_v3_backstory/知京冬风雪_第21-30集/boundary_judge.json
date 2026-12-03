@@ -1,0 +1,33 @@
+{
+  "landing": "严格停留在袁逐风从魏筠口中获知反光标细节锁定老巢后，攥紧染血外套满眼杀意决绝转身离去复仇的瞬间。",
+  "forbidden": "禁止提前描写袁逐风赶赴城南废弃汽修厂的具体过程；禁止描写袁逐风与江一平的正面搏斗或制伏场面；禁止描写林知允从重症监护室苏醒后的情节。",
+  "removed": [
+    {
+      "id": 60,
+      "原句": "魏筠在背后一把抓住他染血的衣袖，急声阻拦：“你不能一个人去！”",
+      "违反": "剧情落点之后",
+      "原因": "落点之后剧情继续往前走",
+      "处理": "删句",
+      "保留": "",
+      "轮次": 1
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 1,
+      "removed": 1,
+      "rejected": []
+    },
+    {
+      "round": 2,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 26,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/知京冬风雪_第21-30集/outline_E1-E10.md",
+  "output_hash": "0f80992b151f4a3c7f02d1b3a0fd6e3f"
+}

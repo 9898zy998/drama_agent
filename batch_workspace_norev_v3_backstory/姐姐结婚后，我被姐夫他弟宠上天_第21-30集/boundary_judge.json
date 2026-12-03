@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在江肆野独自坐在警局座椅上任由护士清理包扎鲜血淋漓的手掌、目光始终停留在随茉离去背影的瞬间。",
+  "forbidden": "禁止提前描写江肆野手掌伤愈、随茉私下登门向江肆野正式道谢、沈萦初后续针对随茉展开报复手段以及江宴礼暗中惩治流氓幕后指使等后续情节。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/姐姐结婚后，我被姐夫他弟宠上天_第21-30集/outline_E1-E10.md",
+  "output_hash": "ca1fef45d57dacae5d5cc13e94992437"
+}

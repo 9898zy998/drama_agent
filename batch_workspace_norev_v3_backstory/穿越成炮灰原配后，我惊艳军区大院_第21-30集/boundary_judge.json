@@ -1,0 +1,17 @@
+{
+  "landing": "严格停留在夏青柠端温水替陆惊蛰擦拭手腕旧伤，陆惊蛰顺势握紧夏青柠的手将她拉入怀中，夫妻二人相视一笑感情愈发亲密的画面上。",
+  "forbidden": "禁止提前描写夏青柠摆摊赚得大笔收益后的剧情；禁止提前描写陆小雪在学校的后续处分结果；禁止提前描写夫妻二人日后的随军搬迁等后续主线。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/穿越成炮灰原配后，我惊艳军区大院_第21-30集/outline_E1-E10.md",
+  "output_hash": "ba6dc7a62746bec59ed020bb7766f2e8"
+}

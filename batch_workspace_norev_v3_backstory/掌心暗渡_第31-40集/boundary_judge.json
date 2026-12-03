@@ -1,0 +1,33 @@
+{
+  "landing": "停在徐溺将结清证明摔在徐家茶几上、严厉警告养母并彻底斩断与徐家关系的那一刻。",
+  "forbidden": "本段内不提前描写徐溺与傅归渡正式确立恋爱名分，不描写徐家后续违规纠缠被法律文件制裁的具体审判过程。",
+  "removed": [
+    {
+      "id": 61,
+      "原句": "养母扑上前想拉扯徐溺的风衣下摆，徐溺侧身避开，反手将门甩在养母身后。",
+      "违反": "剧情落点之后",
+      "原因": "落点之后剧情继续往前走",
+      "处理": "删句",
+      "保留": "",
+      "轮次": 1
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 1,
+      "removed": 1,
+      "rejected": []
+    },
+    {
+      "round": 2,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 31,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/掌心暗渡_第31-40集/outline_E1-E10.md",
+  "output_hash": "dbd987fcc1e295a6a5ccbdd0eb7c9959"
+}

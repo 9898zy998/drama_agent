@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "连续因果成立，人物动机与行为尺度自然，身体与知情状态连续。各段结尾均落在兑现前一拍且能被后续紧密承接，情感钩子分布合理，未触犯边界。\n\n钩子不合格：\n- 第3段结尾「漫天落花中，现场造景的花雨纷纷扬扬落下，裴屿白深情凝视着何月亮，郑重许诺愿将自己拥有的一切资产与真心都交付给她，许下余生」：和上一段同为承诺或告白",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 107,
+  "round": 2,
+  "use_reversal": false,
+  "char_count": 1789,
+  "output": "batch_workspace_norev_v3_backstory/今天裴总和月亮谈恋爱了吗_第61-63集/outline_E1-E10.md"
+}

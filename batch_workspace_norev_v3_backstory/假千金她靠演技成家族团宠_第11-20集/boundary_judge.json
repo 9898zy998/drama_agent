@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在两人刚走到宴会厅入口，见沈家在门前立着写有“叶家人与狗不得入内”的显眼提示牌，脚步瞬间停在牌子前的那一刻。",
+  "forbidden": "禁止描写两人如何踏入沈家宴会大厅、寿宴内部的具体交锋、沈老寿星的态度，以及度假村项目的最终归属。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/假千金她靠演技成家族团宠_第11-20集/outline_E1-E10.md",
+  "output_hash": "f4b13205292f353b93a5b53652f33938"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在除夕夜四人举杯欢笑碰杯，在漫天璀璨的跨年烟花与欢声笑语中携手迎接崭新的幸福生活这一刻。",
+  "forbidden": "不描写新年之后的婚后正式婚礼仪式、公司后续融资扩张或徐嘉畅被判刑定罪的法庭审理细节。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/一见你就笑_第61-69集/outline_E1-E10.md",
+  "output_hash": "efc0b8d52e6bf8479efddcfcbb519e7f"
+}

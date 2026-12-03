@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 92,
+  "feedback": "因果链条严密连续，信息差与知情边界控制精确，人物动机清晰且符合当前情境。各段结尾均有效切在冲突与互动落地的临门一拍，钩子类型丰富且高度与情感相关，下一段承接顺畅自然。\n\n钩子不合格：\n- 第8段结尾「姜枝僵立在半降的车窗外，直面车内激烈热吻的两人，整个人僵在原地。」：最后一句不是动作、来人或台词",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 98,
+  "missing_claims": [],
+  "claim_hits": 143,
+  "round": 5,
+  "use_reversal": false,
+  "char_count": 3129,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_v3/红糖姜汁_第1-10集/outline_E1-E10.md"
+}

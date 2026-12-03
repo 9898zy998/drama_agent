@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在第50集温凝在谢之屿迈出房门的瞬间睁开双眼，目光深邃地注视着他离去的背影那一刻。",
+  "forbidden": "禁止提前描写温凝当面揭发温存知溺杀宋子邺的真相；禁止提前揭晓谢之屿遗落信物所牵涉的真实身份与过往秘密；禁止在谢之屿撤离医院前让温凝出声或起身当面阻拦。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/炽爱危局_第41-50集/outline_E1-E10.md",
+  "output_hash": "4d245dd3e0fc5fd2038eb581570285fe"
+}

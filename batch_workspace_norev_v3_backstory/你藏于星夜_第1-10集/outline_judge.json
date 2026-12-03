@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果链条严密，信息差与人物动机推进合理自然，各集结尾均能精准卡在情绪和冲突的高点，身体状态前后呼应，成功达成本阶段高潮决裂的戏剧任务。\n\n钩子不合格：\n- 第10段结尾「棒球棍带着破空之声重重砸在江若寒身上，玻璃罐脱手碎裂，各色许愿纸星星在昏黄灯影下四散飞溅。」：结果已经演完",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 151,
+  "round": 1,
+  "use_reversal": false,
+  "char_count": 3028,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_v3/你藏于星夜_第1-10集/outline_E1-E10.md"
+}

@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果逻辑严密，翻转铺垫自然且均由当场铁证引发。各段钩子落点卡在结果兑现前一拍，人物动机明确，情感钩子占比充足，符合人物性格和故事发展走向。\n\n钩子不合格：\n- 第8段结尾「苏景年从盒中拿起最后一只通体碧绿的翡翠手镯，顾铭轩见状忍不住快步上前。」：和上一段同为越界\n- 第10段结尾「苏景年冷冷直视顾铭轩骤然僵硬的双眼，直接约他次日清晨在法院调解室门口碰头，正式办理离婚调解。」：和上一段同为拒绝或选了别人",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 141,
+  "round": 3,
+  "use_reversal": false,
+  "char_count": 2773,
+  "output": "batch_workspace_norev_v3_backstory/不要在垃圾堆里捡男人_第1-10集/outline_E1-E10.md"
+}

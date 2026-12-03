@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在温清栀向顾致礼递出拟好的婚前协议，条理分明划清财产与婚姻边界、明确拒绝其注资与插手刺绣工作室的一刻。",
+  "forbidden": "禁止提前描写顾致礼签署协议或撕毁协议的后续反应；禁止提前描写两人在京城后续的商业合作与情感破冰；禁止提前描写长辈得知婚前协议后的对质。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/私吻栀子_第11-20集/outline_E1-E10.md",
+  "output_hash": "a7d221ef61494d608542e55a338185f3"
+}

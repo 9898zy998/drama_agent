@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在盛世在公寓面无表情将千万支票与过户文件重重拍在茶几上、转身摔门离开的瞬间。",
+  "forbidden": "禁止提前描写顾阑珊追出解释情书真相、禁止提前揭晓汇款记录背后的真正隐情、禁止提前描写盛世摔门离去后的后悔与调查。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/盛世阑珊处_第21-30集/outline_E1-E10.md",
+  "output_hash": "deeb01cf0724429956a3c65992f7b3bf"
+}

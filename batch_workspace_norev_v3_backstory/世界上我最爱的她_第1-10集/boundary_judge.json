@@ -1,0 +1,17 @@
+{
+  "landing": "停在黎千桦在雨夜中独自前往殡仪馆，怀抱念念生前的毛绒小熊为女儿操办后事，斩断与许魏的一切夫妻羁绊。",
+  "forbidden": "禁止描写许魏得知念念真正死亡后的悔恨追妻、禁止描写黎千桦展开对许魏和白苏苏的实质性复仇反击、禁止描写白苏苏母女后续的阴谋败露。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/世界上我最爱的她_第1-10集/outline_E1-E10.md",
+  "output_hash": "c38728fe9bb02543630faddf5f64fa46"
+}

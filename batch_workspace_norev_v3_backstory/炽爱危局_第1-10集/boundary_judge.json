@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在温凝推开谢之屿虚掩的房门，赫然目睹整面墙上贴满了以自己为核心、密密麻麻连满红色引线的案件线索网。",
+  "forbidden": "禁止描写谢之屿向温凝解释挚友惨死的具体经过；禁止描写两人正式针对毒品“深渊”展开跨国联合抓捕；禁止描写温父苏醒后的交接；禁止描写何芝背后贩毒主谋的全面落网。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_v3_backstory/炽爱危局_第1-10集/outline_E1-E10.md",
+  "output_hash": "d5db71c971fb7cf4d58435a00f7fdc88"
+}

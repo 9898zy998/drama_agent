@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 92,
+  "feedback": "因果链条严密，各段结尾均悬在结果落地的前一拍，下一段首句承接自然。人物动机清晰，情感与利益博弈交织推进，符合设定要求。\n\n钩子不合格：\n- 第10段结尾「而在医院急救室内，监护仪同时发出尖锐长鸣，江若寒的心跳瞬间拉成了一条冰冷的直线，主治医生扔下病历大步冲向病床。」：最后一句不是动作、来人或台词",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 124,
+  "round": 3,
+  "use_reversal": false,
+  "char_count": 2607,
+  "output": "batch_workspace_norev_v3_backstory/你藏于星夜_第51-60集/outline_E1-E10.md"
+}

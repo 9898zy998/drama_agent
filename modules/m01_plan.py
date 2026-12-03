@@ -252,6 +252,33 @@ def build_drama_plan(
         ),
         PlanStep(
             id=7,
+            name=f"{label} 边界裁剪（boundary）",
+            description=(
+                "按 story_plan 的剧情落点与禁止提前描写内容检查 outline；"
+                "落点之后的内容整段删掉，提前写了禁止项的删整句或删分句，只删不改写；"
+                "删前经 Judge 复核；裁剪前的大纲另存为 outline_E1-E10_pre_boundary.md。"
+            ),
+            agent_count=1,
+            model=outline_model,
+            step_type="outline_boundary",
+            needs_judge=True,
+        ),
+        PlanStep(
+            id=8,
+            name=f"{label} 前情闪回补充（backstory）",
+            description=(
+                "逐个检查 outline 里的事件是否依赖观众没看过的前情（旧识、旧怨、信物来历）；"
+                "需要的从设定里取前情，在锚点句前后插入【闪回】，不得剧透后面才揭晓的内容；"
+                "插入前的大纲另存为 outline_E1-E10_pre_backstory.md；"
+                "本步需 Judge 核对。"
+            ),
+            agent_count=1,
+            model=outline_model,
+            step_type="outline_backstory",
+            needs_judge=True,
+        ),
+        PlanStep(
+            id=9,
             name=f"{label} 逐集内容划分（division）",
             description=(
                 f"阅读 outline，按高密度节拍将大纲素材划分为 {label}；"
@@ -267,7 +294,7 @@ def build_drama_plan(
             needs_judge=True,
         ),
         PlanStep(
-            id=8,
+            id=10,
             name=f"{label} 逐集详细大纲撰写（episode）",
             description=(
                 f"{label} 每集【正文】直接取 division 原文，模型只补【反转】【钩子】【重点】；"
@@ -280,7 +307,7 @@ def build_drama_plan(
             needs_judge=True,
         ),
         PlanStep(
-            id=9,
+            id=11,
             name=f"{label} 逐集语言顺稿（episode_polish）",
             description=(
                 f"读 episodes 和人物设定，把 {label} 每一集的正文改顺；"

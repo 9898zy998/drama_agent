@@ -1,0 +1,15 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果逻辑严密，身体状态与人物动机连续，全剧钩子卡点精准且形式多样，情感推进与家庭除夕收尾自然圆满。\n\n钩子不合格：\n- 第9段结尾「四人举杯在烟花中迈向崭新生活，宋喻清和沈乐欢与宋宇、莫海四人举杯欢笑碰杯，在漫天璀璨的跨年烟花与欢声笑语中携手迎接崭新的」：是已收束，不是钩子；最后一句不是动作、来人或台词\n\n大纲未写到的原子主张，补进对应段落，写清谁做了什么、结果是什么，不要新编事件：\n- [第64集 · 起因] 徐嘉畅买通保洁员",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 182,
+  "round": 5,
+  "claim_repair": true,
+  "use_reversal": false,
+  "char_count": 3622,
+  "output": "batch_workspace_norev_v3_backstory/一见你就笑_第61-69集/outline_E1-E10.md"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "明确停在唐礼匆忙离去后，周习微独自一人坐在沙发上望着大门陷入去留的极度纠结中。",
+  "forbidden": "禁止描写叶芯婷苏醒后与唐礼或顾霜的当面对质；禁止描写周习微被当场逐出叶家或主动向叶家坦白身世；禁止描写周习微打包行李离开叶家的后续事件。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/假千金她靠演技成家族团宠_第41-50集/outline_E1-E10.md",
+  "output_hash": "13a6d8ac5a75d718f406b0a9a04b7c7d"
+}

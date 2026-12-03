@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在第30集结尾谢迟回到办公室连夜调取舞团旧档案与医疗就诊记录、加班调查姜枝脚伤真正原因的动作上。",
+  "forbidden": "禁止提前描写谢迟查出脚伤真相的具体内容、禁止描写姜枝当年受伤事件的真实内幕、禁止提前描写谢迟针对脚伤为姜枝寻求治疗或复健的情节。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/红糖姜汁_第21-30集/outline_E1-E10.md",
+  "output_hash": "3ffc83a6080cb7a4701a57f8700a9401"
+}

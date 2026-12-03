@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在宁栀未替苏澈解开手腕上的绳子，伸手捏住苏澈的下巴将他拉近，直视他的眼睛问他愿不愿意和自己领证结婚的瞬间。",
+  "forbidden": "禁止描写两人前往民政局领证登记的过程、婚后共同对付苏夏两家的复仇行动、季老重点项目组内部的具体科研工作，以及苏澈向宁栀透露重生秘密的情节。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/退婚后，前女友小姨绑我去领证_第1-10集/outline_E1-E10.md",
+  "output_hash": "9fb41243ded85674b60bd1a1bb21fb04"
+}

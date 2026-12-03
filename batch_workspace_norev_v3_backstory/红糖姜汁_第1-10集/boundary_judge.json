@@ -1,0 +1,17 @@
+{
+  "landing": "停在姜枝走近车窗、当街撞破宋昭正扣着江落后颈在车内激烈热吻、整个人僵在原地的瞬间。",
+  "forbidden": "1. 禁止提前描写DNA送检结果正式出炉并确认姜枝为贺政宗亲生女儿的情节。\n  2. 禁止提前描写姜枝当场砸碎车窗与宋昭、江落正面大闹对质的场景。\n  3. 禁止提前描写谢迟出面公开与姜枝的少时定亲婚约或公开移交巨额嫁妆。\n  4. 禁止提前描写姜枝调香大赛正式开赛与夺冠的结果。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_v3_backstory/红糖姜汁_第1-10集/outline_E1-E10.md",
+  "output_hash": "19245beca5e030d0c4c7e5c8106db319"
+}

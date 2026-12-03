@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在苏景年看着屏幕里受惊的猫咪、愤怒砸碎玻璃杯的画面上。",
+  "forbidden": "禁止提前描写苏景年与傅时钦带人包围旧宅解救白猫；禁止提前描写顾珍珍被捕或认罪；禁止提前描写顾铭轩六千万破产后的结局。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/不要在垃圾堆里捡男人_第21-30集/outline_E1-E10.md",
+  "output_hash": "804966b9787dfc4ce57f396379f34100"
+}

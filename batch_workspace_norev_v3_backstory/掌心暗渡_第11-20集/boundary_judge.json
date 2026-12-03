@@ -1,0 +1,17 @@
+{
+  "landing": "明确停在第20集徐溺拿着药单刚走出诊室，一抬眼正撞见傅归渡面色冷沉地立在走廊尽头，其目光直直落向徐溺与身后的褚颂。",
+  "forbidden": "禁止提前描写傅归渡出面质问徐溺与褚颂的关系；禁止提前描写徐溺向傅归渡解释救治褚颂的缘由；禁止提前描写傅祁白找上门问罪或退婚后续。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/掌心暗渡_第11-20集/outline_E1-E10.md",
+  "output_hash": "5413501d06edeab0a91ab60b318e86b8"
+}

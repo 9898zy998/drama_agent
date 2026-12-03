@@ -1,0 +1,17 @@
+{
+  "landing": "停在温存知在桌上展开谢之屿与黄涛在旧仓库搭肩密谈的合照，温凝低头看清照片中两人的面容，脸色瞬间大变。",
+  "forbidden": "禁止提前描写谢之屿在地下车库发现受骗后的反应；禁止提前描写温凝向谢之屿质问照片来源与原委；禁止提前揭晓谢之屿与黄涛密谈的真实目的。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/炽爱危局_第51-60集/outline_E1-E10.md",
+  "output_hash": "c6705e90ba383badba1a82abd612a2d1"
+}

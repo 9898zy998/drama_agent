@@ -1,0 +1,33 @@
+{
+  "landing": "严格停在客厅沙发前全家人拍摄全家福合影、快门定格的瞬间。",
+  "forbidden": "禁止描写婚后日常生活、婚礼筹备实操、随愿生子等全家福定格之后的情节。",
+  "removed": [
+    {
+      "id": 64,
+      "原句": "随茉转头看向身侧的江肆野，轻声说了句：“我们有家了。”",
+      "违反": "剧情落点之后",
+      "原因": "落点之后剧情继续往前走",
+      "处理": "删句",
+      "保留": "",
+      "轮次": 1
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 1,
+      "removed": 1,
+      "rejected": []
+    },
+    {
+      "round": 2,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 22,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/姐姐结婚后，我被姐夫他弟宠上天_第71-77集/outline_E1-E10.md",
+  "output_hash": "9d3f6840eb29f748ed898459170a67d2"
+}

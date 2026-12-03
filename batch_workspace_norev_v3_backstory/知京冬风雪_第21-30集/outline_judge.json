@@ -1,0 +1,14 @@
+{
+  "done": true,
+  "score": 93,
+  "feedback": "因果逻辑严密，人物行动均有明确前因与动机支撑。身体状态连续无错位，各段结尾钩子均卡在动作或台词刚发生、结果未兑现的一拍，且下一段开头承接自然。情感钩子占比合理，未出现同类钩子扎堆或超标逼近的问题，整体推进流畅。",
+  "hook_problems": 0,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 135,
+  "round": 3,
+  "use_reversal": false,
+  "char_count": 2708,
+  "output": "batch_workspace_norev_v3_backstory/知京冬风雪_第21-30集/outline_E1-E10.md"
+}

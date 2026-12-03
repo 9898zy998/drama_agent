@@ -1,0 +1,17 @@
+{
+  "landing": "盛世整夜守在长椅旁将外套披在顾阑珊肩头、递上热水细心照料，令顾阑珊彻底重新认识了这段婚姻。",
+  "forbidden": "禁止描写弟弟康复出院后的生活、盛世向顾阑珊正式口头告白深情由来的场景，以及顾阑珊重返杂志社后与同事的日常。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/盛世阑珊处_第31-40集/outline_E1-E10.md",
+  "output_hash": "bc85d7a354fdad6754c66ef956f8d8bc"
+}

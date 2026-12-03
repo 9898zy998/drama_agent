@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在温清栀在祁山石阶受惊打滑、整个人向后踩空跌落的瞬间，不提前进入被顾致礼飞身相救或送医救治的后续情节。",
+  "forbidden": "禁止提前描写顾致礼接住温清栀、两人在寺中完成玉镯点金祈福仪式、绣坊注资后的正式复工盛况以及后续大婚典礼。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/私吻栀子_第1-10集/outline_E1-E10.md",
+  "output_hash": "cc3c55d27c53ae34c6653dfa8339d9f0"
+}

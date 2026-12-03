@@ -1,0 +1,17 @@
+{
+  "landing": "严格停留在除夕夜冰封河畔风雪篝火旁二人深情相吻、互诉爱意定格誓言的落幕画面，绝不向后延伸婚后生活或返回袁家等后续事件。",
+  "forbidden": "禁止提前描写两人在第67集之前提前相遇或取得联络；禁止提前在录音笔被发现前让男主知晓被威逼的真相；禁止提前让爷爷妥协认可婚事。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/知京冬风雪_第61-68集/outline_E1-E10.md",
+  "output_hash": "34df75981367c7668fd30e5595d104a7"
+}

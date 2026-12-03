@@ -1,0 +1,17 @@
+{
+  "landing": "停在裴屿白重新为戴上月亮银戒并郑重向何月亮求婚的瞬间。",
+  "forbidden": "禁止提前描写两人正式领证结婚或举办婚礼的后续内容；禁止提前揭穿裴屿白故意滚下台阶的苦肉计真相。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/今天裴总和月亮谈恋爱了吗_第51-60集/outline_E1-E10.md",
+  "output_hash": "d92f0c5ebb6b39730f5f0d647cf49266"
+}

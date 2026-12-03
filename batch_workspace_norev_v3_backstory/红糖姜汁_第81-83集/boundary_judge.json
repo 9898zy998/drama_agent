@@ -1,0 +1,17 @@
+{
+  "landing": "明确停在除夕夜漫天烟花下谢迟与姜枝深情相拥亲吻的大团圆画面，不描写求婚之后的婚姻生活及后续情节。",
+  "forbidden": "禁止在第81集提前暴露除夕回外婆家过年与求婚安排；禁止在第82集提前揭晓求婚钻戒；禁止在第83集除夕独舞前提前戴上婚戒。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/红糖姜汁_第81-83集/outline_E1-E10.md",
+  "output_hash": "2a57956eab46403dbecfc3876e233fee"
+}

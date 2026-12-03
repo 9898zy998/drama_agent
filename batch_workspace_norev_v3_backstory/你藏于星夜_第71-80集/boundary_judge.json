@@ -1,0 +1,17 @@
+{
+  "landing": "停在江星夜跪倒在空无一人的废弃帐篷前，紧紧抱住江若寒留下的旧吉他放声痛哭。",
+  "forbidden": "不描写江星夜痛哭之后离开露营地的任何后续生活、公司未来的长远发展或江若寒墓地的祭奠场景。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/你藏于星夜_第71-80集/outline_E1-E10.md",
+  "output_hash": "b968ed12a44f4bb43d798a109934a472"
+}

@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "重标后仍有 1 处标注问题"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "batch_workspace_norev_v3_backstory/世界上我最爱的她_第41-50集/episodes_fluent_E1-E10.md"
+}

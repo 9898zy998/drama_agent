@@ -1,0 +1,27 @@
+{
+  "landing": "全剧在叶家人客厅全家福以及唐礼与周习微昔日剧组片场相视微笑的回忆画面中迎来全剧终。",
+  "forbidden": "禁止提前在车库对峙前公开叶父遗嘱内容；禁止在第79集前提前完成求婚及婚礼誓言；禁止在第78集前提前解开麻绳。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": [
+        "第36句删分句后的「保留」不是从原句里只删字得到的，必须原样照抄剩下的部分"
+      ]
+    },
+    {
+      "round": 2,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": [
+        "第36句删分句后的「保留」不是从原句里只删字得到的，必须原样照抄剩下的部分"
+      ]
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "第36句删分句后的「保留」不是从原句里只删字得到的，必须原样照抄剩下的部分",
+  "output": "batch_workspace_norev_v3_backstory/假千金她靠演技成家族团宠_第71-79集/outline_E1-E10.md",
+  "output_hash": "aa1929815dbd9aa0e3b974707a05b7ec"
+}

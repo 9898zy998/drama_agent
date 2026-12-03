@@ -1,0 +1,14 @@
+{
+  "done": true,
+  "score": 95,
+  "feedback": "连续因果紧密，各集情感钩子与人物动机自然推进，动作与伤处保护细节合乎逻辑，全篇节奏与收尾精准。",
+  "hook_problems": 0,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 130,
+  "round": 3,
+  "use_reversal": false,
+  "char_count": 1647,
+  "output": "batch_workspace_norev_v3_backstory/炽爱危局_第81-83集/outline_E1-E10.md"
+}

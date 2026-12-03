@@ -1,0 +1,17 @@
+{
+  "landing": "停在姜枝停下舞步，与撑伞深情凝视她的谢迟在风雪中相视而笑。",
+  "forbidden": "禁止提前描写两人正式同居或订婚结婚的后续生活；禁止提前描写宋昭家族企业破产或面临法律诉讼的后续结局。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/红糖姜汁_第41-50集/outline_E1-E10.md",
+  "output_hash": "315b506b8e6000e86a675e7a90979fb7"
+}

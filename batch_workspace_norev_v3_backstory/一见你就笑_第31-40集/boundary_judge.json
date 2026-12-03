@@ -1,0 +1,17 @@
+{
+  "landing": "停在沈乐欢挽住宋喻清轮椅靠背，迎着宾客目光端起红酒，当众字字诛心地反唇相讥戚雪与徐嘉畅这一具体动作上，不提前描写宴会散场或后续商业复仇。",
+  "forbidden": "禁止提前描写宋喻清双腿完全康复站立；禁止提前描写徐氏集团破产倒闭；禁止提前描写沈乐欢与宋喻清正式对外公开婚讯办婚礼。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/一见你就笑_第31-40集/outline_E1-E10.md",
+  "output_hash": "b26d7b9d02012d1a0bebad329409628c"
+}

@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果逻辑严密，各段结尾均有效截在结果兑现前一拍，且情感钩子占比充足（9/10），人物动机与身体状态连续自然，符合各项验收标准。\n\n钩子不合格：\n- 第2段结尾「沈乐欢握紧行程表，转身走向复健室门前，抬手一把推开了大门。」：和上一段同为越界\n- 第3段结尾「宋喻清脱力的右膝猛然向下一弯，沈乐欢一步抢上前，伸出双手从后方扣住了他的腰侧。」：和上一段同为越界\n- 第8段结尾「沈乐欢毫不理会，转身走到紧闭的大门前，反手将门锁死死扣上。」：和上一段同为越界",
+  "hook_problems": 3,
+  "motive_problems": 0,
+  "motive_score": 98,
+  "missing_claims": [],
+  "claim_hits": 154,
+  "round": 2,
+  "use_reversal": false,
+  "char_count": 3151,
+  "output": "batch_workspace_norev_v3_backstory/一见你就笑_第11-20集/outline_E1-E10.md"
+}

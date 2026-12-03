@@ -1,0 +1,17 @@
+{
+  "landing": "停在黎千桦在公寓擦拭玩偶时玻璃水杯滑落摔碎、强烈不安感涌上心头的瞬间。",
+  "forbidden": "禁止提前描写黎千桦赶到公墓发现坟墓被毁、禁止提前描写白苏苏掘开棺木后的具体遗骨破坏、禁止提前描写黎千桦对许魏与白苏苏的后续刑事抓捕或线下面对面复仇清算。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/世界上我最爱的她_第51-60集/outline_E1-E10.md",
+  "output_hash": "cebbea5da485b514d9702647308b9a6e"
+}

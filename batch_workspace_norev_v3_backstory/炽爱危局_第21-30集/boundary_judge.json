@@ -1,0 +1,17 @@
+{
+  "landing": "剧情严格停在宋子邺施压要求开除谢之屿后，温凝被迫看向谢之屿、两人陷入两难抉择的对视画面上。",
+  "forbidden": "禁止提前描写温凝是否真正解雇谢之屿；禁止提前揭晓谢之屿拍下的配方流向何处；禁止提前暴露谢之屿的真实潜伏身份与幕后势力；禁止提前展开宋子邺与温凝的婚礼或后续商业侵吞。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/炽爱危局_第21-30集/outline_E1-E10.md",
+  "output_hash": "be0d59c5d980f88252e785c31a4ebc37"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "停在陆诚招手示意数名保镖上前，保镖强行将哭喊求饶的许魏和白苏苏粗暴拖出灵堂大门这一刻。",
+  "forbidden": "不描写法院审判判决的具体刑期、不描写两人在看守所内的后续生活、不描写黎千桦之后开启新生活的日常。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/世界上我最爱的她_第21-30集/outline_E1-E10.md",
+  "output_hash": "242d6f9298579acc66bf49f6f3877a79"
+}

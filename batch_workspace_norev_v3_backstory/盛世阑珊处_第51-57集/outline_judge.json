@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密完整，各场次充分消化融合了retrieval_emotion素材，人物动作分寸符合情感阶段与动机设定；各集结尾均切在结果落地前一拍，且在下一集开头承接紧密，情感钩子占比达标，整体逻辑质量优秀。\n\n钩子不合格：\n- 第5段结尾「盛世伸手一把扣住她按在领带上的指节，俯身凑近她的唇边低声问出一句：“这次跟我去，就再也不准躲了？”」：和上一段同为承诺或告白\n- 第7段结尾「盛世侧过脸迎着全场闪光灯，对着身边的顾阑珊当众宣告：“只要盛太太愿意记一辈子，我就陪她慢慢算。”」：是已收束，不是钩子",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 130,
+  "round": 5,
+  "use_reversal": false,
+  "char_count": 2764,
+  "output": "batch_workspace_norev_v3_backstory/盛世阑珊处_第51-57集/outline_E1-E10.md"
+}

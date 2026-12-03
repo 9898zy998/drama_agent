@@ -1,0 +1,17 @@
+{
+  "landing": "停在江星夜爬出车窗遇黑手套神秘人步步逼近，同时抢救室内监护仪心跳拉成直线。",
+  "forbidden": "禁止提前描写江若寒抢救后的生死最终定论；禁止提前揭露黑手套神秘人的真实身份；禁止提前描写江星夜得知自身非亲生真相及车祸幕后主使的反应。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/你藏于星夜_第51-60集/outline_E1-E10.md",
+  "output_hash": "afa754d0e87ddd15592aca3f136d731a"
+}

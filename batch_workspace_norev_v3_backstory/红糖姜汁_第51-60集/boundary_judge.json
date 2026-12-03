@@ -1,0 +1,17 @@
+{
+  "landing": "剧情严格停在随后的盛大生日宴上，贺家长辈们争相把一张张银行卡往姜枝手里塞、全家围坐欢笑相聚的情节上。",
+  "forbidden": "不描写生日宴结束之后的康复训练细节、不描写舞团正式登台演出、不描写宋昭后续受法律审判的细节。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/红糖姜汁_第51-60集/outline_E1-E10.md",
+  "output_hash": "0e4272822dc071d82628993e88df19ec"
+}

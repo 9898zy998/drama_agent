@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果链条严谨完整，知情状态与情感推进细腻合规；每段结尾均精准落在关键行动或言语的兑现前一拍，且相邻钩子类型及形式错落自然；情感钩子占比达标，无违背人设的肢体冲突或重复互动，结局严格停留在预定边界。\n\n钩子不合格：\n- 第8段结尾「山道折角处雾气愈浓，顾致礼收紧臂弯放缓步调，侧首对她低语：“山门就在上面，抓紧我。”」：和上一段同为承诺或告白",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 98,
+  "missing_claims": [],
+  "claim_hits": 159,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 3169,
+  "output": "batch_workspace_norev_v3_backstory/私吻栀子_第1-10集/outline_E1-E10.md"
+}

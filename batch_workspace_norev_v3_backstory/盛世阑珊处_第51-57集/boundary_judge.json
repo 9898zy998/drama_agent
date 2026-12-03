@@ -1,0 +1,17 @@
+{
+  "landing": "停在财经媒体的公开专访现场，镜头前的盛世伸手握紧顾阑珊戴着婚戒的右手，两人对视而笑，在全场瞩目下公开表露对彼此的珍惜。",
+  "forbidden": "禁止描写专访结束后的庆功宴、顾恩恩出院后的动向，以及盛世知晓顾阑珊已翻出注资底单的后续对话。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/盛世阑珊处_第51-57集/outline_E1-E10.md",
+  "output_hash": "4e88c1734b31f092fea904b64874f007"
+}

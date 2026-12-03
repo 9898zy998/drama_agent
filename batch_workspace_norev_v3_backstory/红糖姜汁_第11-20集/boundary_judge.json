@@ -1,0 +1,17 @@
+{
+  "landing": "故事停在陈总被泼酒后恼羞成怒、扬手欲对姜枝施暴的瞬间，未提前进入解围制服或后续惩治环节。",
+  "forbidden": "禁止提前描写谢迟冲入包厢将陈总彻底制服暴揍；禁止提前描写宋昭得知姜枝退婚及贺家千金身份后的懊悔跪求；禁止提前描写江落被资方抛弃与娱乐圈封杀。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/红糖姜汁_第11-20集/outline_E1-E10.md",
+  "output_hash": "4912962e9f4d99eeab2cd8ec3e124238"
+}

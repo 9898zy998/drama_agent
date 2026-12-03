@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在徐溺释怀扑进傅归渡怀中、两人在漫天风雪里紧紧相拥的那一刻。",
+  "forbidden": "禁止描写两人进屋见褚家人、回医院治疗骨折、后续补办领证登记及婚后生活。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/掌心暗渡_第61-69集/outline_E1-E10.md",
+  "output_hash": "69cf2b14f5607fd24e9a9afd0035aa0b"
+}

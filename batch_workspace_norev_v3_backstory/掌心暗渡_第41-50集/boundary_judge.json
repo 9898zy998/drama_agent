@@ -1,0 +1,17 @@
+{
+  "landing": "停在徐溺亮出玉镯以长辈口吻训诫傅祁白，傅归渡揽腰宠溺配合回应彻底坐实名分的一刻。",
+  "forbidden": "禁止提前描写宗族长辈对婚事的正式公开庆典；禁止提前描写傅祁白在家族企业内被傅归渡进一步清算夺权。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/掌心暗渡_第41-50集/outline_E1-E10.md",
+  "output_hash": "7b9d821cad433fb31a277818ab2c32b2"
+}

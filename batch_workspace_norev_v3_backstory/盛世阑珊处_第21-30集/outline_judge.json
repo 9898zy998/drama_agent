@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果逻辑严密，人物行动动机符合设定，各集结尾均较好地卡在结果兑现前一拍，情感递进与误会爆发自然流畅。\n\n钩子不合格：\n- 第2段结尾「盛世伸手一把按住餐碟边沿。」：和上一段同为越界\n- 第3段结尾「顾阑珊心生好奇与心疼，立刻拉过盛世的手腕想查看旧友所说的当年持刀旧伤。」：和上一段同为越界\n- 第4段结尾「盛世指尖微微一顿，端起盛满姜汤的白瓷碗递到她掌心。」：和上一段同为越界\n- 第8段结尾「大门在他身后轰然关死。」：是已收束，不是钩子；结果已经演完；最后一句不是动作、来人或台词",
+  "hook_problems": 4,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 132,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 2504,
+  "output": "batch_workspace_norev_v3_backstory/盛世阑珊处_第21-30集/outline_E1-E10.md"
+}

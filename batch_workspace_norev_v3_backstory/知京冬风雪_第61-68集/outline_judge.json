@@ -1,0 +1,15 @@
+{
+  "done": false,
+  "score": 92,
+  "feedback": "各集连续因果逻辑严密，知情与信息差处理合理，反转有扎实的前置判断支撑。情感阶段递进流畅，段尾钩子卡点精准且均能在下一段开篇承接，大结局严格停留在规定边界内。\n\n钩子不合格：\n- 第2段结尾「袁逐风看着眼前空荡的工位，抬手接过了信封与绒布盒。」：和上一段同为真相线索\n- 第8段结尾「二人深情相吻、互诉爱意，画面定格在这场风雪中的誓言里圆满落幕。」：是已收束，不是钩子；结果已经演完；最后一句不是动作、来人或台词\n\n大纲未写到的原子主张，补进对应段落，写清谁做了什么、结果是什么，不要新编事件：\n- [第64集 · 起因] 袁逐风在医院抢救后苏醒",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 104,
+  "round": 3,
+  "claim_repair": true,
+  "use_reversal": false,
+  "char_count": 1834,
+  "output": "batch_workspace_norev_v3_backstory/知京冬风雪_第61-68集/outline_E1-E10.md"
+}

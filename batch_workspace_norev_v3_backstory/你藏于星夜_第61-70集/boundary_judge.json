@@ -1,0 +1,17 @@
+{
+  "landing": "精准停在第70集江星夜在病床前听到江若寒活不过下个月的消息后，整个人僵在原地，球棒脱手砸在地上，陷入巨大的震惊与绝望之中。",
+  "forbidden": "江星夜在病房绝望之后的后续自救与医疗挽救措施、江若寒手术苏醒后的当面互动、江俊后续受到的法律制裁与结局。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/你藏于星夜_第61-70集/outline_E1-E10.md",
+  "output_hash": "8023b14e48d98bf50a19954c488c433e"
+}

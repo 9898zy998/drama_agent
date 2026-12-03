@@ -1,0 +1,17 @@
+{
+  "landing": "停在第50集顾阑珊独自跌坐在空荡的客厅里，摩挲着指间那枚盛世留下的婚戒崩溃痛哭。",
+  "forbidden": "禁止提前描写两人离婚后的重逢或盛世知晓顾阑珊痛哭真相的情节；禁止提前描写盛父对假怀孕事实的拆穿。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/盛世阑珊处_第41-50集/outline_E1-E10.md",
+  "output_hash": "a9c4141162d1f04ef45580a818d6df8a"
+}

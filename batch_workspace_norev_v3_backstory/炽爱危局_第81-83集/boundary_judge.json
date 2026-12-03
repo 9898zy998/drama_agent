@@ -1,0 +1,17 @@
+{
+  "landing": "停在谢之屿收紧双臂将温凝横抱而起，在缠绵亲吻中迈步走向卧室。",
+  "forbidden": "禁止提前描写卧室内的具体亲密后续，禁止提前揭穿谢之屿暗中让利注资的细节被温凝完全知悉。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/炽爱危局_第81-83集/outline_E1-E10.md",
+  "output_hash": "6f3eeb5d71faf82d5a3d1f4842c9556e"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "停在江若寒神色平静地端起桌上的温热纯牛奶一饮而尽，不提前描写过敏发作、抢救或江星夜得知绝症真相等后续事件。",
+  "forbidden": "禁止提前描写江若寒饮下牛奶后的剧烈过敏休克与抢救过程；禁止提前揭晓当年江母去世的真正原因；禁止提前揭露江则海意图架空江星夜的阴谋；禁止江星夜在此时知晓江若寒身患肺癌晚期的秘密。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/你藏于星夜_第11-20集/outline_E1-E10.md",
+  "output_hash": "cd61a90bd31e629f8b37e8eed4eff6ad"
+}

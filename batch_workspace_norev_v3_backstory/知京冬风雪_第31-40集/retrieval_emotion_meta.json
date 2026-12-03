@@ -1,0 +1,7 @@
+{
+  "arcs": [],
+  "sample_count": 0,
+  "seed": 203,
+  "rules_path": "/data/flux/zhangruizhi/SKILL/reference_关系提取/关系规则库_副标签.json",
+  "output": "batch_workspace_norev_v3_backstory/知京冬风雪_第31-40集/retrieval_emotion.md"
+}

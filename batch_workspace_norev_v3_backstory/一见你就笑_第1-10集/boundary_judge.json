@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在详细梗概结尾——被冷落在一旁的宋喻清嘴硬不肯低头，看着空荡荡的餐桌，只能死死攥着轮椅扶手独自生闷气。",
+  "forbidden": "禁止提前描写宋喻清主动低头服软进食、宋喻清双腿康复站立、沈乐欢母亲手术成功出院、宋喻清车祸背后真相揭晓等后续情节。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/一见你就笑_第1-10集/outline_E1-E10.md",
+  "output_hash": "0b09b142a7f21f194f0911f4539315ed"
+}

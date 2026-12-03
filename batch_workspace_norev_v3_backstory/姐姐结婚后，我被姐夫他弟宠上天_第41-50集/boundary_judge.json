@@ -1,0 +1,17 @@
+{
+  "landing": "明确停在黑暗中随茉低头狠狠咬住江肆野肩头、两人呼吸心跳紧贴拉扯的瞬间，不进入该事件之后的任何情节。",
+  "forbidden": "禁止提前描写雷雨停电过后的天晴清晨、随茉对误唤宋清词名字的正式澄清解释、江肆野与随茉正式确立恋爱关系、江宴礼与随愿出差归来后的同居生活。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/姐姐结婚后，我被姐夫他弟宠上天_第41-50集/outline_E1-E10.md",
+  "output_hash": "b1116f61607d4ecd3f82d004aa674e76"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在散席后何月亮在偏厅发现裴屿白正独自攥着一张泛黄的旧全家福出神、眼眶泛红深陷在童年与母亲被迫分离的痛苦阴影中无法自拔那一刻。",
+  "forbidden": "禁止提前描写何月亮上前安抚旧照创伤、裴屿白讲述母亲当年被迫离开家族的详细真相、两人挑明契约之外的真实爱意。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/今天裴总和月亮谈恋爱了吗_第21-30集/outline_E1-E10.md",
+  "output_hash": "dc6f98bf66d36ee0fdc6ec83c0537263"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "停在江肆野眼疾手快将随茉牢牢捞进怀里、两人在沙发上紧紧相贴的瞬间。",
+  "forbidden": "禁止描写两人相贴之后的深吻、正式交往同居生活，以及后续随茉主动承认高中暗恋起点的对话。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/姐姐结婚后，我被姐夫他弟宠上天_第51-60集/outline_E1-E10.md",
+  "output_hash": "8bd5e4a10270e6ccd64855e0ceb4ae8e"
+}

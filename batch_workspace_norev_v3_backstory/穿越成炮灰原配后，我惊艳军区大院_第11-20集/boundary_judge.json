@@ -1,0 +1,17 @@
+{
+  "landing": "本段明确停在何珊珊强行夺走麦乳精并在争执中狠狠推搡夏青柠、将其撞向桌角的那一刻。",
+  "forbidden": "禁止提前描写陆惊蛰归队归来发现妻子受伤、保卫科介入调查、何珊珊被军法军纪严厉惩处等结局边界之后的剧情。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/穿越成炮灰原配后，我惊艳军区大院_第11-20集/outline_E1-E10.md",
+  "output_hash": "8faa20869beb202f2937044a7852c22b"
+}

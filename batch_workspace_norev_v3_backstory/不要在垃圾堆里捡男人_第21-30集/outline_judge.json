@@ -1,0 +1,14 @@
+{
+  "done": true,
+  "score": 93,
+  "feedback": "因果链条严密，人物动机清晰，各段结尾钩子形式多样且精准切在兑现前一拍，情感钩子占比达标，身体状态与知情边界完全符合设定。",
+  "hook_problems": 0,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 183,
+  "round": 2,
+  "use_reversal": false,
+  "char_count": 2785,
+  "output": "batch_workspace_norev_v3_backstory/不要在垃圾堆里捡男人_第21-30集/outline_E1-E10.md"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "停在第20集结果——陆诚整夜守护在黎千桦病床旁，看着她苍白消瘦的面容，下定决心绝不再让她困在折磨她的婚姻里。",
+  "forbidden": "禁止提前描写黎千桦苏醒后与陆诚展开新生活或正式商议离婚诉讼；禁止提前描写许魏在外界证实念念真正死讯后的追悔与火葬场情节；禁止提前描写白苏苏伪造病情的谎言被彻底揭穿。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/世界上我最爱的她_第11-20集/outline_E1-E10.md",
+  "output_hash": "053e0498413e67733ad3eb35e82f7d75"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在温存知推门而入带来宋子邺在私人会所突发心梗暴毙死讯、谢之屿与温凝在床边震惊不已的一刻。",
+  "forbidden": "宋子邺心梗暴毙的背后真实死因与内幕细节；温凝与谢之屿返回海市后的商业格局变动；两人正式对外公开恋情或举行仪式。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/炽爱危局_第31-40集/outline_E1-E10.md",
+  "output_hash": "6f7707ef192864fd3902d0dde6d89baa"
+}

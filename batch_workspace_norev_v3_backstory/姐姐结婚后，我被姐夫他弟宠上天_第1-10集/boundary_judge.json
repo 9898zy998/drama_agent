@@ -1,0 +1,17 @@
+{
+  "landing": "停在随茉翻看转账记录认出江肆野是半年前花重金点的男模后，握着手机僵在原地的瞬间。",
+  "forbidden": "禁止提前描写两人相认后的口头对质、江肆野以此要挟随茉的后续互动、以及姐姐随愿出差归来后的相关剧情。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_v3_backstory/姐姐结婚后，我被姐夫他弟宠上天_第1-10集/outline_E1-E10.md",
+  "output_hash": "40bc5c070afeee10c3afd1ade21986f3"
+}

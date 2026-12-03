@@ -1,0 +1,17 @@
+{
+  "landing": "停在黎千桦在昏暗公寓中看着熟睡的安琪，紧握念念生前的破旧音乐盒挂坠，眼底淬满刻骨恨意誓要让许魏和白苏苏付出代价并正式着手展开新报复。",
+  "forbidden": "禁止描写白苏苏伪造不在场证明是否彻底脱罪的结果、警方对盗墓案的后续定性、黎千桦实施复仇的具体行动过程。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/世界上我最爱的她_第61-70集/outline_E1-E10.md",
+  "output_hash": "5bfac163d9676a48b918d80aa04e3a72"
+}

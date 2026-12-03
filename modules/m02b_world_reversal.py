@@ -518,14 +518,28 @@ def extract_source_mechanisms(
             hit["源机制有效"] = True
         else:
             pending.append(hit)
-    for start in range(0, len(pending), SOURCE_BATCH_SIZE):
-        batch = pending[start : start + SOURCE_BATCH_SIZE]
+    def extract(batch: list[dict[str, Any]]) -> dict[str, Any]:
         # 只传源素材及原有标签，不传目标查询、梗概或人物意图。
         source = [{"id": hit["候选"], **{key: hit[key] for key in SOURCE_FIELDS}} for hit in batch]
         prompt = render_prompt(SOURCE_PROMPT_PATH, SOURCES=_plain(json.dumps(source, ensure_ascii=False)))
         _, cards = _call_strict(
             prompt, model=model, temperature=0.0, key="候选", expected={hit["候选"] for hit in batch},
         )
+        return cards
+
+    for start in range(0, len(pending), SOURCE_BATCH_SIZE):
+        batch = pending[start : start + SOURCE_BATCH_SIZE]
+        try:
+            cards = extract(batch)
+        except RuntimeError:
+            # 网关会因内容审核拦下整批回答：拆成单条重试，仍被拦的素材弃用。
+            cards = {}
+            for hit in batch:
+                try:
+                    cards.update(extract([hit]))
+                except RuntimeError as exc:
+                    logger.warning("源机制提取失败，弃用素材 %s：%s", hit["候选"], exc)
+            batch = [hit for hit in batch if hit["候选"] in cards or _reject(hit, "源机制：模型调用失败")]
         for hit in batch:
             card = {key: value for key, value in cards[hit["候选"]].items() if key != "id"}
             hit["源机制"] = card

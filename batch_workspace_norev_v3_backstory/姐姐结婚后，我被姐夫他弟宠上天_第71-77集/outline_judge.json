@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果链条严密，角色行为动机清晰，情感递进自然且紧扣主线设定；各段结尾卡点精准，下一段开头衔接顺畅，圆满收束全剧。\n\n钩子不合格：\n- 第6段结尾「随茉转头看向身侧的江肆野，轻声说了句：“我们有家了。”」：是已收束，不是钩子；结果已经演完",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 137,
+  "round": 2,
+  "use_reversal": false,
+  "char_count": 2617,
+  "output": "batch_workspace_norev_v3_backstory/姐姐结婚后，我被姐夫他弟宠上天_第71-77集/outline_E1-E10.md"
+}

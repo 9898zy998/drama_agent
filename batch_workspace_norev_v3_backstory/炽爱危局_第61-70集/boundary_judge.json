@@ -1,0 +1,17 @@
+{
+  "landing": "停在温凝扣动扳机击中谢之屿，谢之屿身躯后仰跌落悬崖、坠入下方翻滚大海的瞬间。",
+  "forbidden": "禁止描写谢之屿坠海后的搜救与生还情况；禁止描写“深渊”集团的后续报复或最终覆灭；禁止描写温凝在悬崖后的懊悔调查与情感真相揭晓。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/炽爱危局_第61-70集/outline_E1-E10.md",
+  "output_hash": "4e0e8c8da8df13bdd4236e62a29cea11"
+}

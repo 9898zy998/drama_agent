@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密完整，各场景衔接顺畅，人物动机与已知信息匹配且肢体状态连贯。每段结尾切在兑现前一拍，情感钩子占比达80%，悬念与冲突层层递进，符合剧作逻辑。\n\n钩子不合格：\n- 第4段结尾「温存知跨步上前将试图逃跑的温康泰按在桌上。」：和上一段同为纯外部危险\n- 第8段结尾「温凝收回视线转身快步走向车门，暗自决定立刻约谢之屿去悬崖做个彻底了断。」：和上一段同为误会\n- 第10段结尾「谢之屿身躯后仰跌落悬崖，瞬间坠入下方翻滚的大海之中。」：和上一段同为背叛；最后一句不是动作、来人或台词",
+  "hook_problems": 3,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 156,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 2717,
+  "output": "batch_workspace_norev_v3_backstory/炽爱危局_第61-70集/outline_E1-E10.md"
+}

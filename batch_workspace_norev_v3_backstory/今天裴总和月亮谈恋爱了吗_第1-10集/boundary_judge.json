@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在裴屿白因连轴工作导致严重胃痛回到家，何月亮系上围裙端上一碗热气腾腾的养胃药膳面，裴屿白看着面条陷入沉思。",
+  "forbidden": "禁止提前描写裴屿白向何月亮挑明金丝雀契约真相；禁止提前描写何月亮发现自己不是正规保姆；禁止提前描写两人正式确立恋爱关系或发生实质性亲密接触；禁止提前描写陆渺西后续的报复行动。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/今天裴总和月亮谈恋爱了吗_第1-10集/outline_E1-E10.md",
+  "output_hash": "68669373db8a79c003e32fc1c91816a7"
+}

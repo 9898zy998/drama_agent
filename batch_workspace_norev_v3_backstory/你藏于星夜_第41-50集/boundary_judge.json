@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在陆柏然推门现身股东会宣布注资力挺江星夜、双方在剑拔弩张中冷冷对峙的一刻。",
+  "forbidden": "禁止提前描写股东会后具体的投票表决结果、陆氏注资协议的实际执行细节、江则海被清算以及江若寒癌症公开后的手术救治。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/你藏于星夜_第41-50集/outline_E1-E10.md",
+  "output_hash": "5d345daf77ff94fb5bde7f2f1dd25265"
+}

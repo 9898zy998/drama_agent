@@ -1,0 +1,17 @@
+{
+  "landing": "停在第10集结尾江星夜在挂满星星灯的院中挥起棒球棍狠狠砸向拿出纸星星的江若寒那一瞬间。",
+  "forbidden": "禁止提前描写江若寒绝症真相被江星夜知晓、禁止提前描写江星夜得知父亲坠楼非江若寒所害的真正内幕、禁止提前描写江星夜对江若寒产生悔恨或和解。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_norev_v3_backstory/你藏于星夜_第1-10集/outline_E1-E10.md",
+  "output_hash": "e608090b04448251e5ba8b1c882c4bbc"
+}

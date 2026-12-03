@@ -1,0 +1,15 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密连贯，身体状态与人物心理防御推进自然合理。每一段结尾均卡在动作或台词兑现前一拍，情感钩子占比符合要求，无重复展开或逻辑硬伤。\n\n钩子不合格：\n- 第10段结尾「江肆野窘迫地挂断电话，指尖迅速点开手机屏幕里的搜索框。」：和上一段同为越界\n\n大纲未写到的原子主张，补进对应段落，写清谁做了什么、结果是什么，不要新编事件：\n- [第40集 · 结果] 随即在手机上悄悄搜索起新手做饭教程",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 120,
+  "round": 4,
+  "claim_repair": true,
+  "use_reversal": false,
+  "char_count": 2071,
+  "output": "batch_workspace_norev_v3_backstory/姐姐结婚后，我被姐夫他弟宠上天_第31-40集/outline_E1-E10.md"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "停在现场造景的花雨落下，裴屿白在漫天落花中深情凝视何月亮并郑重许诺愿将自己拥有的一切资产与真心都交付给她的一刻。",
+  "forbidden": "禁止提前描写两人正式领证登记的场景、裴家婚礼的正式举行过程，以及何月亮杂志封面正式出刊后的市场反响。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/今天裴总和月亮谈恋爱了吗_第61-63集/outline_E1-E10.md",
+  "output_hash": "03b1c27290710fe843a575091fa63257"
+}

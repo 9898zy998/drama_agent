@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果逻辑完整，各集之间承接紧密且情感递进自然。人物动作动机明确，很好地融合了检索情感素材中的互动细节与身体推拉。各集结尾钩子切点准确、类型多样，均切在结果落地前一拍，符合全部逻辑与格式要求。\n\n钩子不合格：\n- 第5段结尾「包厢门忽然在这时被一把拧开，里面的光线瞬间漏出。」：和上一段同为有人出现\n- 第10段结尾「在随茉羞恼争夺失衡时一把将她捞入怀中紧紧相贴，江肆野眼疾手快伸手一把将随茉牢牢捞进怀里，两人在沙发上紧紧相贴。」：是已收束，不是钩子",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 156,
+  "round": 5,
+  "use_reversal": false,
+  "char_count": 3047,
+  "output": "batch_workspace_norev_v3_backstory/姐姐结婚后，我被姐夫他弟宠上天_第51-60集/outline_E1-E10.md"
+}

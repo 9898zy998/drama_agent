@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在姜念借着火光瞥见容亓若无其事擦净指尖药粉、眼底毫无波澜，心中惊觉少年狠绝危险的瞬间。",
+  "forbidden": "禁止提前描写姜念当面揭穿容亓下药、容亓向姜念敞开心扉消除前嫌、空间系统的进一步升级、流放队伍抵达下一处驿站或目的地等后续剧情。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/流放开局又能怎？我带空间养权臣_第1-10集/outline_E1-E10.md",
+  "output_hash": "f448afac80bd6e6bf5396610bf420da0"
+}

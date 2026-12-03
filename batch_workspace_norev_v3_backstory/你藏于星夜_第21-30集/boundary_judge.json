@@ -1,0 +1,17 @@
+{
+  "landing": "明确停在江星夜在门外偷听到江若寒自称刚才吐血重伤全是在演戏骗她心软，手中的药盒滑落。",
+  "forbidden": "禁止提前描写江星夜推门冲入书房与江若寒当面对质；禁止提前揭晓江若寒胃疾重伤的真实程度与深层谋划；禁止描写江星夜后续在皇家酒店实施的决裂报复与反制行动。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/你藏于星夜_第21-30集/outline_E1-E10.md",
+  "output_hash": "3b0521a3a09ad2f62b90096836cf03ed"
+}

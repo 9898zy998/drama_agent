@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在第20集苏澈在擂台上搂住宁栀的腰、对着全场镜头公开宣布自己已与宁栀结婚，从此与夏繁恩断义绝，夏繁在台下嫉恨得脸色煞白的一刻。",
+  "forbidden": "禁止提前描写夫妻二人清算陆家旧案的具体法庭或商业反击过程，禁止提前展开夏繁后续的二次报复行动。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/退婚后，前女友小姨绑我去领证_第11-20集/outline_E1-E10.md",
+  "output_hash": "aa6249f2b0e44f0caf8b8b3866f644ff"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "停在何月亮在西餐厅被裴屿白激怒落泪反唇相讥、当场推翻餐椅愤然离席，两人在众人注视下再度不欢而散的动作上。",
+  "forbidden": "禁止提前解除两人关于“金钱雇佣/消遣情人”的信息差误会；禁止提前揭晓何月亮对裴屿白的深藏真心；禁止何月亮得知裴屿白为护她交出股权印章并退出家族的实情；禁止裴屿白在西餐厅离席之后继续追车或强制带走何月亮。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/今天裴总和月亮谈恋爱了吗_第41-50集/outline_E1-E10.md",
+  "output_hash": "af105f842e45db776da1e4dbd7a674c6"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "剧情在何芝冷笑着扬手将骨灰盒推向深坑边缘、骨灰盒即将坠落的瞬间戛然而止。",
+  "forbidden": "骨灰盒坠入坑中或被接住的结果；谢之屿击退打手赶到墓地核心圈的后续动作；何芝当年毒杀温母及谢家至亲的详细作案经过；新药核心数据是否被交出或破解。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/炽爱危局_第11-20集/outline_E1-E10.md",
+  "output_hash": "1680c01190410b3752c38d5769d23e08"
+}

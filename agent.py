@@ -23,6 +23,8 @@ from modules.m04_story_plan import parse_episode_range, run_story_plan
 from modules.m05_retrieve_emotion import run_retrieve_emotion
 from modules.m05b_retrieve_reversal import run_retrieve_reversal
 from modules.m06_outline import run_outline
+from modules.m06b_backstory import run_backstory
+from modules.m06c_boundary import run_boundary
 from modules.m07_division import run_division
 from modules.m08_episode import run_episodes
 from modules.m09_episode_polish import FLUENT_FILENAME, run_episode_polish
@@ -333,6 +335,95 @@ def run_module6_outline(
 # ================================== 上面是模块6 ==================================
 
 
+def run_module6c_boundary(
+    plan: Plan,
+    *,
+    workspace_dir: Path,
+    plan_store_dir: Path,
+) -> Path:
+    """执行 outline_boundary：按 story_plan 的剧情落点和禁止提前描写内容，裁掉 outline 越界的部分。"""
+    step = _find_step(plan, "outline_boundary")
+    if step is None:
+        raise RuntimeError("计划中缺少 step_type=outline_boundary 的步骤")
+
+    step.status = StepStatus.IN_PROGRESS.value
+    save_plan(plan, plan_store_dir)
+
+    try:
+        out_path = run_boundary(workspace_dir, model=step.model)
+    except Exception as exc:
+        step.status = StepStatus.FAILED.value
+        step.judge_feedback = str(exc)
+        save_plan(plan, plan_store_dir)
+        raise
+
+    step.status = StepStatus.COMPLETED.value
+    step.result = str(out_path)
+    meta = workspace_dir / "boundary_judge.json"
+    if meta.is_file():
+        try:
+            verdict = json.loads(meta.read_text(encoding="utf-8"))
+            step.judge_feedback = str(verdict.get("feedback", "") or "")
+        except Exception:
+            pass
+    plan.current_step_index = max(plan.current_step_index, step.id)
+    save_plan(plan, plan_store_dir)
+    return out_path
+
+
+def run_module6b_backstory(
+    plan: Plan,
+    *,
+    workspace_dir: Path,
+    plan_store_dir: Path,
+) -> Path:
+    """执行 outline_backstory：检查每个事件是否缺前情，需要的在 outline 里插入闪回。"""
+    step = _find_step(plan, "outline_backstory")
+    if step is None:
+        raise RuntimeError("计划中缺少 step_type=outline_backstory 的步骤")
+
+    step.status = StepStatus.IN_PROGRESS.value
+    save_plan(plan, plan_store_dir)
+
+    try:
+        out_path = run_backstory(
+            workspace_dir,
+            worldview=plan.input_content,
+            model=step.model,
+            episode_count=int(plan.episode_count),
+        )
+    except Exception as exc:
+        step.status = StepStatus.FAILED.value
+        step.judge_feedback = str(exc)
+        save_plan(plan, plan_store_dir)
+        raise
+
+    step.status = StepStatus.COMPLETED.value
+    step.result = str(out_path)
+    meta = workspace_dir / "backstory_judge.json"
+    if meta.is_file():
+        try:
+            verdict = json.loads(meta.read_text(encoding="utf-8"))
+            step.judge_feedback = str(verdict.get("feedback", "") or "")
+        except Exception:
+            pass
+    plan.current_step_index = max(plan.current_step_index, step.id)
+    save_plan(plan, plan_store_dir)
+    return out_path
+
+
+def skip_module6b_backstory(plan: Plan, *, plan_store_dir: Path) -> None:
+    step = _find_step(plan, "outline_backstory")
+    if step is None:
+        return
+    step.status = StepStatus.SKIPPED.value
+    step.judge_feedback = "ablation: --no-backstory"
+    save_plan(plan, plan_store_dir)
+
+
+# ================================== 上面是模块6b ==================================
+
+
 def run_module7_division(
     plan: Plan,
     *,
@@ -572,9 +663,27 @@ def main() -> None:
             "各写一份有反转和无反转的 outline 后退出"
         ),
     )
+    parser.add_argument(
+        "--no-backstory",
+        action="store_true",
+        help="跳过模块6b：outline 之后不检查前情、不插闪回",
+    )
+    parser.add_argument(
+        "--backstory-only",
+        action="store_true",
+        help="只在已有 workspace 的 outline 上跑一遍前情闪回检查后退出（需要 --workspace）",
+    )
     args = parser.parse_args()
     use_emotion = not args.no_emotion
     use_reversal = not args.no_reversal
+
+    if args.backstory_only:
+        workspace_dir = Path(args.workspace) if args.workspace else DEFAULT_WORKSPACE
+        worldview = Path(args.input_file).read_text(encoding="utf-8") if args.input_file else ""
+        start, end = parse_episode_range(worldview) if worldview else (1, 10)
+        path = run_backstory(workspace_dir, worldview=worldview, episode_count=end - start + 1)
+        print(f"[模块6b] outline（含闪回） -> {path}")
+        return
 
     if args.outline_k or args.ablation_reversal:
         workspace_dir = Path(args.workspace) if args.workspace else DEFAULT_WORKSPACE
@@ -662,6 +771,24 @@ def main() -> None:
         use_reversal=use_reversal,
     )
     print(f"[模块6] outline -> {outline_path}")
+
+    boundary_path = run_module6c_boundary(
+        plan,
+        workspace_dir=workspace_dir,
+        plan_store_dir=plan_store_dir,
+    )
+    print(f"[模块6c] outline（已裁越界） -> {boundary_path}")
+
+    if args.no_backstory:
+        skip_module6b_backstory(plan, plan_store_dir=plan_store_dir)
+        print("[模块6b] 已跳过（--no-backstory）")
+    else:
+        backstory_path = run_module6b_backstory(
+            plan,
+            workspace_dir=workspace_dir,
+            plan_store_dir=plan_store_dir,
+        )
+        print(f"[模块6b] outline（含闪回） -> {backstory_path}")
 
     division_path = run_module7_division(
         plan,

@@ -1,0 +1,17 @@
+{
+  "landing": "停在第10集何珊珊在林荫道前误认相亲对象递出演出票、陆惊蛰以已有妻子夏青柠为由果断拒绝的一刻。",
+  "forbidden": "禁止提前描写廖主任被保卫科调查法办的结局；禁止提前描写夏青柠与陆惊蛰彻底敞开心扉产生深情或同房；禁止提前展开何珊珊查清相亲乌龙后的后续纠缠。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/穿越成炮灰原配后，我惊艳军区大院_第1-10集/outline_E1-E10.md",
+  "output_hash": "a71e8746af86d07b9de74f7eb62adbae"
+}

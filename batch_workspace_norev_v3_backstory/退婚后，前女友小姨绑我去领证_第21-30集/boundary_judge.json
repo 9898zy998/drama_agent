@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在庆功宴当晚夏成离奇坠楼身亡，数名警察破门而入用手铐铐住苏澈手腕，当场以涉嫌故意杀害夏成为由将苏澈强行逮捕带走的一刻。",
+  "forbidden": "禁止提前描写苏澈在审讯室中的口供与反侦查、夏成坠楼现场伪造证据的详细细节、幕后做局真凶的真实身份、宁栀动用公关与律师团开脱救援的过程以及后续司法审判结果。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/退婚后，前女友小姨绑我去领证_第21-30集/outline_E1-E10.md",
+  "output_hash": "fc317df9fc68b065bd7b55c04da4ba47"
+}

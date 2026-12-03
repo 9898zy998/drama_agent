@@ -1,0 +1,17 @@
+{
+  "landing": "停在江肆野窘迫挂断迟叙电话后，在手机上悄悄搜索新手做饭教程。",
+  "forbidden": "禁止提前描写江肆野学会做饭后的成果、两人后续的正式约会，以及失语症彻底康复后的外出情节。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/姐姐结婚后，我被姐夫他弟宠上天_第31-40集/outline_E1-E10.md",
+  "output_hash": "372ffc5cb0308f8bb96236aa96280b69"
+}

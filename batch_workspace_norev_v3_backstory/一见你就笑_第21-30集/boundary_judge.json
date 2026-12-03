@@ -1,0 +1,17 @@
+{
+  "landing": "明确停在沈乐欢彻夜未眠坐在床边拧干冷毛巾替高烧三十九度的宋喻清擦拭额头细心照料，不提前进入次日宋喻清退烧苏醒或追查车祸真凶的情节。",
+  "forbidden": "禁止提前写出当年剪断刹车线的具体幕后黑手身份；禁止提前描写宋喻清复健成功站立行走的画面；禁止提前揭晓宋喻清得知沈乐欢偷听书房密谈的反应。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/一见你就笑_第21-30集/outline_E1-E10.md",
+  "output_hash": "dc9d98c485ad2b28315d9f2ad93d1be0"
+}

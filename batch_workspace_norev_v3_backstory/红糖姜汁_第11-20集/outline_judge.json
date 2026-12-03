@@ -1,0 +1,14 @@
+{
+  "done": true,
+  "score": 92,
+  "feedback": "因果逻辑严密，各段行动均有可见的前文动因触发，身体状态连续且无信息穿帮；逐段钩子切在结果兑现前一拍，情感向钩子占7段符合要求，人物性格与动机分寸拿捏得当，符合验收标准。",
+  "hook_problems": 0,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 136,
+  "round": 5,
+  "use_reversal": false,
+  "char_count": 2570,
+  "output": "batch_workspace_norev_v3_backstory/红糖姜汁_第11-20集/outline_E1-E10.md"
+}

@@ -16,21 +16,33 @@ DEFAULT_INPUT_DIR = ROOT_DIR.parent / "Agent数据集" / "测试集10集简短�
 DEFAULT_OUTPUT_DIR = ROOT_DIR / "batch_output"
 DEFAULT_WORKSPACE_ROOT = ROOT_DIR / "batch_workspace"
 EPISODES_FILENAME = "episodes_E1-E10.md"
+FLUENT_FILENAME = "episodes_fluent_E1-E10.md"
 
 
-def run_one(input_path: Path, workspace_root: Path, output_dir: Path) -> dict:
+def run_one(input_path: Path, workspace_root: Path, output_dir: Path, extra_args: list[str]) -> dict:
     workspace = workspace_root / input_path.stem
     workspace.mkdir(parents=True, exist_ok=True)
     out_path = output_dir / input_path.name
     started = time.time()
     with (workspace / "run.log").open("w", encoding="utf-8") as log:
         proc = subprocess.run(
-            [sys.executable, "-u", "agent.py", "--input-file", str(input_path), "--workspace", str(workspace)],
+            [
+                sys.executable,
+                "-u",
+                "agent.py",
+                "--input-file",
+                str(input_path),
+                "--workspace",
+                str(workspace),
+                *extra_args,
+            ],
             cwd=ROOT_DIR,
             stdout=log,
             stderr=subprocess.STDOUT,
         )
-    episodes = workspace / EPISODES_FILENAME
+    episodes = workspace / FLUENT_FILENAME
+    if not episodes.is_file():
+        episodes = workspace / EPISODES_FILENAME
     ok = proc.returncode == 0 and episodes.is_file()
     if ok:
         shutil.copyfile(episodes, out_path)
@@ -77,7 +89,7 @@ def main() -> None:
     (output_dir / "batch_summary.json").write_text(
         json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    failed = [r["file"] for r in results if not r["ok"]]
+    (output_dir / args.summary_name).write_text(
     print(f"完成 {len(results) - len(failed)}/{len(results)}；失败：{failed or '无'}", flush=True)
 
 

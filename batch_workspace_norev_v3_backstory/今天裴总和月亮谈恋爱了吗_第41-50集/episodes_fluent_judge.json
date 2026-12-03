@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "E44：话音刚落，裴屿白脸色惨白僵在台阶上，抓着拉杆的手指猛地一颤。属于第3类：前一句是“何月亮……提着行李箱”，前文并未交代裴屿白伸手抓过行李箱拉杆，此处突然写裴屿白“抓着拉杆的手指猛地一颤”，身体动作接不上。"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "batch_workspace_norev_v3_backstory/今天裴总和月亮谈恋爱了吗_第41-50集/episodes_fluent_E1-E10.md"
+}

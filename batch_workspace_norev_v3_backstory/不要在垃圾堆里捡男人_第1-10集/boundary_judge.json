@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在第10集苏景年将法院传票拍在桌上，直接约顾铭轩次日清晨在法院调解室门口碰头办理离婚调解的时刻。",
+  "forbidden": "不描写次日清晨法院调解室的具体庭审与调解过程，不描写离婚后苏景年重回设计圈的职场生活，不描写顾铭轩与傅清漪狗咬狗的后续报应细节。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_v3_backstory/不要在垃圾堆里捡男人_第1-10集/outline_E1-E10.md",
+  "output_hash": "774866e79fab07ac68d6b0c6f7c60b83"
+}
