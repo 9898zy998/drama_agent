@@ -1,0 +1,607 @@
+"""模块 4：基于 world_bible + character_bible 生成 story_plan，并做逻辑 Judge 迭代。"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from pathlib import Path
+from typing import Any
+
+from modules.m01_plan import DEFAULT_STORY_PLAN_JUDGE_MODEL, DEFAULT_STORY_PLAN_MODEL
+from modules.m02a_tone_card import load_tone_card
+from modules.m02b_world_reversal import load_world_bible, overview_body
+from prompt_loader import render_prompt
+
+logger = logging.getLogger(__name__)
+
+STORY_PLAN_FILENAME = "story_plan.md"
+CHARACTER_BIBLE_FILENAME = "character_bible.md"
+RETRIEVAL_EMOTION_FILENAME = "retrieval_emotion.md"
+WORKER_PROMPT = "stages/04_story_plan.md"
+JUDGE_PROMPT = "judges/04_story_plan_logic.md"
+WORKER_PROMPT_NOEMO = "stages/04_story_plan_noemo.md"
+JUDGE_PROMPT_NOEMO = "judges/04_story_plan_logic_noemo.md"
+WORLD_CLAIMS_PROMPT = "stages/04_world_claims.md"
+CLAIM_JUDGE_PROMPT = "judges/04_story_plan_claims.md"
+CLAIM_REPAIR_PROMPT = "stages/04_story_plan_claim_repair.md"
+WORLD_CLAIMS_FILENAME = "world_claims.md"
+
+DEFAULT_MAX_JUDGE_RETRIES = 3
+JUDGE_PASS_SCORE = 80
+DEFAULT_EPISODE_START = 1
+DEFAULT_EPISODE_END = 10
+
+
+_RANGE_RE = re.compile(r"第\s*(\d+)\s*[-－~～至到]\s*(\d+)\s*集")
+
+
+def parse_episode_range(worldview: str, default: tuple[int, int] | None = None) -> tuple[int, int]:
+    """从世界观原文首部解析集数范围，如「# 炽爱危局 第1-10集」→ (1, 10)。
+
+    只看前 5 行；解析失败返回 default（默认 (1, 10)）。
+    """
+    fallback = default or (DEFAULT_EPISODE_START, DEFAULT_EPISODE_END)
+    head = "\n".join((worldview or "").strip().splitlines()[:5])
+    m = _RANGE_RE.search(head)
+    if not m:
+        return fallback
+    start, end = int(m.group(1)), int(m.group(2))
+    if start < 1 or end < start:
+        return fallback
+    return start, end
+
+
+def format_episode_range(start: int, end: int) -> str:
+    """生成写进 prompt 的集数范围说明，worker 与 judge 共用。"""
+    count = end - start + 1
+    return (
+        f"第 {start} 集至第 {end} 集，共 {count} 集。"
+        f"必须恰好输出 {count} 个节点，一集一个，标题从「### 第{start}集」到「### 第{end}集」。"
+    )
+
+
+_TYPE_LINE = re.compile(r"(?m)^-\s*类型：\s*(.+?)\s*$")
+_SEPARATE_GENRES = (
+    ("身份隐藏", ("马甲", "身份隐藏", "隐藏身份", "假身份", "假千金")),
+    ("悬疑权谋", ("悬疑", "权谋", "权斗")),
+    ("复仇逆袭", ("复仇", "逆袭")),
+)
+_GENRE_POLICY = {
+    "复仇逆袭": (
+        "本批主类型是复仇、逆袭。允许双方连续几集不同场，各自推进冲突。"
+        "每一集必须改变双方的博弈局势，不要求男女主同场。"
+        "主角可以与同伴布局，对手可以与同伙加码；不能只靠隔空观察、赶路或重复嘲讽凑集。"
+    ),
+    "身份隐藏": (
+        "本批主类型是马甲、身份隐藏。优先维护身份信息差，按表面身份行动，"
+        "揭露前不得由旁人、巧遇或道具提前掉马。"
+        "每一集必须改变双方的博弈局势，不要求男女主同场。"
+    ),
+    "悬疑权谋": (
+        "本批主类型是悬疑、权谋。优先维护人物认知和调查进度，区分猜测与证实。"
+        "每一集必须改变双方的博弈局势：线索、筹码、选择或阵营要有实质变化，不要求男女主同场。"
+    ),
+}
+
+
+def story_genre(tone_card: str) -> str:
+    """按调性卡主类型决定是否取消每集强制同场。甜宠、恋爱及其他类型返回空串。"""
+    match = _TYPE_LINE.search(tone_card or "")
+    if not match:
+        return ""
+    primary = re.split(r"\s*[+＋]\s*|次类型|（次）|\(次\)", match.group(1), maxsplit=1)[0]
+    primary = re.sub(r"[（(]主[）)]", "", primary)
+    for genre, keys in _SEPARATE_GENRES:
+        if any(key in primary for key in keys):
+            return genre
+    return ""
+
+
+def _genre_rules(genre: str, *, judge: bool) -> str:
+    policy = _GENRE_POLICY.get(genre, "")
+    if not policy:
+        return ""
+    text = f"\n\n## 本批题材\n{policy}\n"
+    if judge:
+        text += (
+            "评审增加一项，claim 必须含「局势变化」，不可并进其他命题："
+            "逐集写出这一集改变了双方的什么筹码、线索、选择、关系或调查进度。"
+            "没有实质变化，或整集只有赶路、隔空观察、重复嘲讽，判为缺少关键条件，blocking=true。"
+            "男女主这一集没有同场，不能据此阻断。\n"
+        )
+    return text
+
+
+def build_story_plan_worker_prompt(
+    *,
+    world_bible: str,
+    character_bible: str,
+    retrieval_emotion: str = "",
+    previous_output: str = "",
+    feedback: str = "",
+    use_emotion: bool = True,
+    episode_range: str = "",
+    genre: str = "",
+) -> str:
+    return render_prompt(
+        WORKER_PROMPT if use_emotion else WORKER_PROMPT_NOEMO,
+        omit_sections=("copresence",) if genre in _GENRE_POLICY else (),
+        WORLD_BIBLE=world_bible.strip() or "（无 world_bible）",
+        CHARACTER_BIBLE=character_bible.strip() or "（无 character_bible）",
+        RETRIEVAL_EMOTION=retrieval_emotion.strip() or "（无 retrieval_emotion）",
+        PREVIOUS_OUTPUT=previous_output.strip() or "（无）",
+        FEEDBACK=feedback.strip() or "（无）",
+        EPISODE_RANGE=episode_range.strip()
+        or format_episode_range(DEFAULT_EPISODE_START, DEFAULT_EPISODE_END),
+    ) + _genre_rules(genre, judge=False)
+
+
+def build_story_plan_judge_prompt(
+    *, source: str, output: str, use_emotion: bool = True, genre: str = "",
+) -> str:
+    return render_prompt(
+        JUDGE_PROMPT if use_emotion else JUDGE_PROMPT_NOEMO,
+        omit_sections=("copresence",) if genre in _GENRE_POLICY else (),
+        SOURCE=source.strip() or "（无源材料）",
+        OUTPUT=output.strip() or "（无产出）",
+    ) + _genre_rules(genre, judge=True)
+
+
+def _call_llm(prompt: str, model: str, temperature: float) -> str:
+    from utils import code_lab
+
+    model_name = (model or DEFAULT_STORY_PLAN_MODEL).strip() or DEFAULT_STORY_PLAN_MODEL
+    try:
+        _, text = code_lab(prompt, model=model_name, temperature=temperature)
+        return (text or "").strip()
+    except Exception as exc:
+        logger.warning("story_plan LLM failed: %s", type(exc).__name__)
+        return ""
+
+
+def _normalize_markdown(body: str, title: str = "story_plan") -> str:
+    text = (body or "").strip()
+    if not text:
+        return f"# {title}\n\n生成失败：模型返回为空。"
+    if not text.lstrip().startswith("#"):
+        return f"# {title}\n\n{text}"
+    return text
+
+
+def _parse_judge_verdict(text: str, *, separate: bool = False) -> dict[str, Any]:
+    from utils import extract_json_from_advice_file
+
+    try:
+        data = extract_json_from_advice_file(text or "")
+    except Exception:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    score_raw = data.get("score", 0)
+    try:
+        score = int(score_raw)
+    except (TypeError, ValueError):
+        score = 0
+    done = bool(data.get("done")) and score > JUDGE_PASS_SCORE
+    feedback = str(data.get("feedback", "") or "").strip()
+    if not feedback and not done:
+        feedback = "Judge 未返回有效 JSON，请按主线计划要求重写。"
+
+    checks = data.get("checks", [])
+    if not isinstance(checks, list):
+        checks = []
+
+    blocking = False
+    boundary_checked = False
+    required = {"场景跨集": False, "亲密越级": False, "集尾": False, "动作重复": False}
+    if separate:
+        required["局势变化"] = False
+    for item in checks:
+        if not isinstance(item, dict):
+            continue
+        if item.get("blocking"):
+            blocking = True
+        claim = str(item.get("claim", ""))
+        if "结局边界" in claim:
+            boundary_checked = True
+        for key in required:
+            if key in claim:
+                required[key] = True
+    missing = [key for key, seen in required.items() if not seen]
+    if missing:
+        blocking = True
+        note = (
+            f"缺少「{'」「'.join(missing)}」检查：逐集写出场景，同一场景最多 3 集；亲密动作不超过梗概写到的最亲密那一步；"
+            "逐集判断「结果」是不是有新的东西进来；同一个动作不在两集里重复。"
+        )
+        if "局势变化" in missing:
+            note += "逐集写出这一集改变了双方的什么筹码、线索、选择、关系或调查进度；男女主不同场不能单独作为阻断理由。"
+        feedback = f"{note}\n{feedback}".strip() if feedback else note
+    if not boundary_checked:
+        blocking = True
+        score = min(score, 40)
+        note = (
+            "结局边界未核验通过：详细梗概最后一个具体事件必须只在本段最后一集完成。"
+            "若该事件已在更早集数完成，把它移到最后一集，删掉其后的结盟、入驻、摊牌，"
+            "并把空档改成结局之前、不同角色在不同场景推进的剧情。"
+        )
+        feedback = f"{note}\n{feedback}".strip() if feedback else note
+    elif blocking:
+        score = min(score, 60)
+    done = bool(data.get("done")) and score > JUDGE_PASS_SCORE and not blocking
+
+    verdict = {
+        "checks": checks,
+        "done": done,
+        "score": score,
+        "feedback": feedback,
+    }
+    if separate:
+        verdict["missing_checks"] = ["局势变化"] if "局势变化" in missing else []
+    return verdict
+
+
+def _episode_plan(story_plan: str) -> str:
+    match = re.search(r"(?m)^##\s*逐集计划\s*\n([\s\S]*?)(?=^##\s+|\Z)", story_plan or "")
+    return match.group(1).strip() if match else ""
+
+
+_FIELD_MARK = re.compile(r"\*+|[-•]?(?:起因|行动|回应|结果)[:：]")
+
+
+def _quote_in_text(text: str, quote: str, minimum: int) -> bool:
+    """依据要从逐集计划里原样抄出。跨过「回应」「结果」等字段时，按句切开，每段都要原样出现。"""
+    quote_norm = _FIELD_MARK.sub("", re.sub(r"\s+", "", quote or ""))
+    text_norm = _FIELD_MARK.sub("", re.sub(r"\s+", "", text or ""))
+    if len(quote_norm) < minimum:
+        return False
+    if quote_norm in text_norm:
+        return True
+    parts = [part for part in re.split(r"[。；;！？!?]", quote_norm) if part]
+    return (
+        len(parts) > 1
+        and all(part in text_norm for part in parts)
+        and any(len(part) >= minimum for part in parts)
+    )
+
+
+def extract_world_claims(overview: str, *, model: str, temperature: float = 0.0) -> list[dict[str, Any]]:
+    """从详细梗概抽出原子主张，每条写清人物状态和事件。"""
+    from utils import extract_json_from_advice_file
+
+    body = overview_body(overview)
+    if not body:
+        return []
+    raw = _call_llm(
+        render_prompt(WORLD_CLAIMS_PROMPT, OVERVIEW=body),
+        model=model,
+        temperature=temperature,
+    )
+    try:
+        data = extract_json_from_advice_file(raw)
+    except Exception:
+        data = {}
+    items = data.get("主张") if isinstance(data, dict) else None
+    claims: list[dict[str, Any]] = []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        state = str(item.get("人物状态") or "").strip()
+        event = str(item.get("事件") or "").strip()
+        if len(state) < 4 or len(event) < 8:
+            continue
+        claims.append({"人物状态": state, "事件": event})
+    for index, claim in enumerate(claims, 1):
+        claim["id"] = index
+    return claims
+
+
+def format_world_claims(claims: list[dict[str, Any]]) -> str:
+    lines = ["# 原子主张", ""]
+    for claim in claims:
+        lines.append(f"{claim['id']}. 人物状态：{claim['人物状态']}")
+        lines.append(f"   事件：{claim['事件']}")
+    return "\n".join(lines).strip() + "\n"
+
+
+def _append_world_claims(prompt: str, claims: list[dict[str, Any]]) -> str:
+    if not claims:
+        return prompt
+    lines = "\n".join(
+        f"{claim['id']}. 人物状态：{claim['人物状态']}。事件：{claim['事件']}"
+        for claim in claims
+    )
+    return (
+        prompt
+        + "\n\n## 必须写进逐集计划的原子主张\n"
+        + "下面每条都来自详细梗概。每一条都要写进某一集的起因、行动、回应或结果："
+        + "事情本身，以及这里写的人物状态。不能只写在进入状态、主线或文末总结里。"
+        + "不能改状态，不能省掉。\n"
+        + lines
+        + "\n"
+    )
+
+
+def check_world_claim_coverage(
+    *,
+    story_plan: str,
+    claims: list[dict[str, Any]],
+    model: str,
+    temperature: float = 0.0,
+) -> dict[str, Any]:
+    """核对每条概述主张是否写进逐集计划。事件和人物状态都要有原句依据。"""
+    from utils import extract_json_from_advice_file
+
+    if not claims:
+        return {"missing": [], "hits": []}
+    episode_plan = _episode_plan(story_plan)
+    prompt = render_prompt(
+        CLAIM_JUDGE_PROMPT,
+        CLAIMS=format_world_claims(claims),
+        OUTPUT=episode_plan or "（逐集计划为空）",
+    )
+    try:
+        data = extract_json_from_advice_file(
+            _call_llm(prompt, model=model, temperature=temperature)
+        )
+    except Exception:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    by_id: dict[int, dict[str, Any]] = {}
+    for item in data.get("核对") or []:
+        if not isinstance(item, dict):
+            continue
+        try:
+            by_id[int(item.get("id"))] = item
+        except (TypeError, ValueError):
+            continue
+    missing: list[dict[str, Any]] = []
+    hits: list[dict[str, Any]] = []
+    for claim in claims:
+        item = by_id.get(int(claim["id"]), {})
+        event_quote = str(item.get("事件依据") or "").strip()
+        state_quote = str(item.get("状态依据") or "").strip()
+        covered = (
+            item.get("提到") is True
+            and _quote_in_text(episode_plan, event_quote, 8)
+            and _quote_in_text(episode_plan, state_quote, 4)
+        )
+        if covered:
+            hits.append({**claim, "事件依据": event_quote, "状态依据": state_quote})
+        else:
+            missing.append(claim)
+    return {"missing": missing, "hits": hits}
+
+
+def _repair_missing_world_claims(
+    story_plan: str,
+    missing: list[dict[str, Any]],
+    *,
+    model: str,
+    temperature: float,
+    rules: str = "",
+) -> str:
+    if not missing:
+        return story_plan
+    listed = "\n".join(
+        f"{claim['id']}. 人物状态：{claim['人物状态']}。事件：{claim['事件']}"
+        for claim in missing
+    )
+    raw = _call_llm(
+        render_prompt(CLAIM_REPAIR_PROMPT, STORY_PLAN=story_plan.strip(), MISSING=listed) + rules,
+        model=model,
+        temperature=temperature,
+    )
+    return _normalize_markdown(raw) if raw.strip() else story_plan
+
+
+def judge_story_plan(
+    *,
+    source: str,
+    output: str,
+    model: str,
+    temperature: float = 0.0,
+    use_emotion: bool = True,
+    claims: list[dict[str, Any]] | None = None,
+    genre: str = "",
+) -> dict[str, Any]:
+    prompt = build_story_plan_judge_prompt(
+        source=source, output=output, use_emotion=use_emotion, genre=genre,
+    )
+    raw = _call_llm(prompt, model=model, temperature=temperature)
+    verdict = _parse_judge_verdict(raw, separate=bool(genre))
+    if verdict.get("missing_checks"):
+        # 漏检是评审输出的问题，不要直接要求 Worker 重写剧情。保留原有阻断项。
+        missing = "、".join(verdict["missing_checks"])
+        retry = _call_llm(
+            prompt + f"\n上次缺少独立核验：{missing}。对同一份正文重新完整评审，每项单列。",
+            model=model, temperature=temperature,
+        )
+        reviewed = _parse_judge_verdict(retry, separate=True)
+        if not reviewed["missing_checks"]:
+            blockers = [c for c in verdict["checks"] if isinstance(c, dict) and c.get("blocking")]
+            if blockers:
+                reviewed["checks"].extend(blockers)
+                reviewed["done"] = False
+                reviewed["score"] = min(reviewed["score"], 60)
+                reviewed["feedback"] += "\n首次评审阻断：" + json.dumps(blockers, ensure_ascii=False)
+            verdict = reviewed
+    coverage = check_world_claim_coverage(
+        story_plan=output,
+        claims=claims or [],
+        model=model,
+        temperature=temperature,
+    )
+    verdict["missing_claims"] = coverage["missing"]
+    verdict["claim_hits"] = len(coverage["hits"])
+    if coverage["missing"]:
+        verdict["done"] = False
+        verdict["feedback"] = (verdict["feedback"] + _missing_claims_feedback(coverage["missing"])).strip()
+    return verdict
+
+
+MISSING_CLAIMS_HEADER = "逐集计划未写上的原子主张。"
+
+
+def _missing_claims_feedback(missing: list[dict[str, Any]]) -> str:
+    listed = "\n".join(f"- 人物状态：{item['人物状态']}。事件：{item['事件']}" for item in missing)
+    return (
+        f"\n\n{MISSING_CLAIMS_HEADER}补进时间对得上的那一集，事件和人物状态都要写上，不要改状态，不要新编事件：\n"
+        + listed
+    )
+
+
+def run_story_plan(
+    workspace_dir: str | Path,
+    *,
+    model: str = DEFAULT_STORY_PLAN_MODEL,
+    judge_model: str | None = None,
+    temperature: float = 0.2,
+    max_retries: int = DEFAULT_MAX_JUDGE_RETRIES,
+    use_emotion: bool = True,
+    episode_start: int = DEFAULT_EPISODE_START,
+    episode_end: int = DEFAULT_EPISODE_END,
+) -> Path:
+    """读详细梗概的原子主张，再生成主线，并在 Judge 里逐条核对是否写上。
+
+    use_emotion=False 为消融：不读 retrieval_emotion，改用 *_noemo prompt。
+    episode_start/episode_end 指定本段集数范围，写进 worker 与 judge 的输入。
+    调性卡主类型为复仇逆袭、身份隐藏或悬疑权谋时，取消每集强制同场。
+    """
+    episode_range = format_episode_range(int(episode_start), int(episode_end))
+    workspace = Path(workspace_dir)
+    genre = story_genre(load_tone_card(workspace))
+    rules = _genre_rules(genre, judge=False)
+    workspace.mkdir(parents=True, exist_ok=True)
+    character_bible_path = workspace / CHARACTER_BIBLE_FILENAME
+    emotion_path = workspace / RETRIEVAL_EMOTION_FILENAME
+    out_path = workspace / STORY_PLAN_FILENAME
+
+    if not character_bible_path.is_file():
+        raise FileNotFoundError(f"缺少 character_bible：{character_bible_path}")
+
+    world_bible = load_world_bible(workspace)
+    character_bible = character_bible_path.read_text(encoding="utf-8")
+    retrieval_emotion = (
+        emotion_path.read_text(encoding="utf-8")
+        if use_emotion and emotion_path.is_file()
+        else ""
+    )
+    source = (
+        f"## 集数范围\n\n{episode_range}\n\n"
+        f"## world_bible\n\n{world_bible.strip()}\n\n"
+        f"## character_bible\n\n{character_bible.strip()}"
+    )
+    if use_emotion:
+        source += f"\n\n## retrieval_emotion\n\n{retrieval_emotion.strip() or '（无）'}"
+
+    judge_model_name = (judge_model or model or DEFAULT_STORY_PLAN_MODEL).strip()
+    claims = extract_world_claims(world_bible, model=model)
+    if overview_body(world_bible) and not claims:
+        claims = extract_world_claims(world_bible, model=model)
+    if overview_body(world_bible) and not claims:
+        raise RuntimeError("没有从详细梗概里抽出原子主张")
+    (workspace / WORLD_CLAIMS_FILENAME).write_text(
+        format_world_claims(claims), encoding="utf-8"
+    )
+    logger.info("story_plan world claims=%s", len(claims))
+    previous = ""
+    feedback = ""
+    final_body = ""
+    last_verdict: dict[str, Any] = {"done": False, "score": 0, "feedback": ""}
+    best_key: tuple[int, int, int] | None = None
+
+    attempts = max(1, int(max_retries))
+    for round_idx in range(attempts):
+        worker_prompt = _append_world_claims(
+            build_story_plan_worker_prompt(
+                world_bible=world_bible,
+                character_bible=character_bible,
+                retrieval_emotion=retrieval_emotion,
+                previous_output=previous,
+                feedback=feedback,
+                use_emotion=use_emotion,
+                episode_range=episode_range,
+                genre=genre,
+            ),
+            claims,
+        )
+        raw = _call_llm(worker_prompt, model=model, temperature=temperature)
+        body = _normalize_markdown(raw)
+        previous = body
+
+        verdict = judge_story_plan(
+            source=source,
+            output=body,
+            model=judge_model_name,
+            use_emotion=use_emotion,
+            claims=claims,
+            genre=genre,
+        )
+        missing_n = len(verdict.get("missing_claims") or [])
+        key = (int(verdict["done"]), -missing_n, int(verdict["score"]))
+        if best_key is None or key > best_key:
+            best_key = key
+            final_body = body
+            last_verdict = {**verdict, "round": round_idx + 1}
+        logger.info(
+            "story_plan judge round=%s done=%s score=%s missing=%s",
+            round_idx + 1,
+            verdict["done"],
+            verdict["score"],
+            missing_n,
+        )
+        if verdict["done"]:
+            break
+        feedback = verdict["feedback"]
+
+    for _ in range(2):
+        missing = list(last_verdict.get("missing_claims") or [])
+        if not missing or not final_body:
+            break
+        final_body = _repair_missing_world_claims(
+            final_body, missing, model=model, temperature=temperature, rules=rules,
+        )
+        coverage = check_world_claim_coverage(
+            story_plan=final_body, claims=claims, model=judge_model_name
+        )
+        feedback_text = str(last_verdict.get("feedback") or "").split(MISSING_CLAIMS_HEADER)[0].strip()
+        if coverage["missing"]:
+            feedback_text = (feedback_text + _missing_claims_feedback(coverage["missing"])).strip()
+        last_verdict = {
+            **last_verdict,
+            "feedback": feedback_text,
+            "missing_claims": coverage["missing"],
+            "claim_hits": len(coverage["hits"]),
+            "claim_repair": True,
+        }
+        logger.info("story_plan claim repair missing=%s", len(coverage["missing"]))
+        if coverage["missing"]:
+            continue
+        blocking = any(
+            isinstance(item, dict) and item.get("blocking")
+            for item in last_verdict.get("checks") or []
+        )
+        if not blocking and int(last_verdict.get("score") or 0) > JUDGE_PASS_SCORE:
+            last_verdict["done"] = True
+        break
+
+    out_path.write_text(final_body, encoding="utf-8")
+    meta_path = workspace / "story_plan_judge.json"
+    try:
+        meta_path.write_text(
+            json.dumps(last_verdict, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+    except Exception:
+        pass
+    if use_emotion:
+        from modules.m05_retrieve_emotion import check_emotion_landing
+
+        try:
+            check_emotion_landing(workspace, model=judge_model_name)
+        except Exception as exc:
+            logger.warning("素材落地检查失败: %s", type(exc).__name__)
+    return out_path
