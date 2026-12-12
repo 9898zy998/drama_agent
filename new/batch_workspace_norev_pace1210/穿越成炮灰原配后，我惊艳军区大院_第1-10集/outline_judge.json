@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果逻辑严密，前后动作衔接紧凑，人物知情状态与动机清晰无漏洞，感情互动层层递进且完全符合调性与结局边界约束。\n\n钩子不合格：\n- 第3段结尾「王明芳一眼瞧见夏青柠身上宽大的男式军大衣，扯开破锣嗓子朝院里高声嚷嚷起来。」：和上一段同为有人出现\n- 第8段结尾「陆惊蛰接过带着她体温的铜钥匙妥帖收好，起身去灶膛前加柴添水。窗外大院的晨号声在破晓时分准时吹响。」：最后一句不是动作、来人或台词",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 155,
+  "round": 3,
+  "use_reversal": false,
+  "char_count": 2969,
+  "output": "batch_workspace_norev_bg1210/穿越成炮灰原配后，我惊艳军区大院_第1-10集/outline_E1-E10.md"
+}

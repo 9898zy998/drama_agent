@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在次日供销社门口，何珊珊误认陆惊蛰为相亲对象并递上刚买的油条搭话、陆惊蛰皱眉止步的瞬间。",
+  "forbidden": "禁止提前描写何珊珊得知陆惊蛰已婚真相后的反应；禁止提前描写夏青柠到场撞破何珊珊搭讪；禁止提前描写廖主任对跳河事件的后续报复。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_hook1209/穿越成炮灰原配后，我惊艳军区大院_第1-10集/outline_E1-E10.md",
+  "output_hash": "4a533caf7d2e841818ec0170fe74db5d"
+}

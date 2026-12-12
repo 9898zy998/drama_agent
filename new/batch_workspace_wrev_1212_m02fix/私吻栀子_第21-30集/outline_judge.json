@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果逻辑严密，感情戏拉扯张力充足，完全符合调性卡要求。每集结尾均卡在兑现前一拍，且10集均保持高度情感相关；素材改写落实自然，边界清晰，整体逻辑通顺。\n\n钩子不合格：\n- 第6段结尾「在众人的错愕注视下，顾致礼猛然离席推门而去，提前赶往家中。」：和上一段同为误会",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 98,
+  "missing_claims": [],
+  "claim_hits": 128,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 2323,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_wrev_1212_m02fix/私吻栀子_第21-30集/outline_E1-E10.md"
+}

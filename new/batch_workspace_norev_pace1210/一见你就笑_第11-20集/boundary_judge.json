@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在沈乐欢摔门离开后，宋喻清独自一人僵立在空荡客厅里、眼中满是动摇与落寞的画面。",
+  "forbidden": "宋喻清后续主动派人寻找或挽留沈乐欢；沈乐欢在外寻找新工作或折返；两人解除误会重归于好；宋喻清双腿彻底康复站立。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/一见你就笑_第11-20集/outline_E1-E10.md",
+  "output_hash": "88cc28a3da8c83e6f16bb9e5823e21d4"
+}

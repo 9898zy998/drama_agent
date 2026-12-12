@@ -1,0 +1,17 @@
+{
+  "landing": "明确停在林知允拖着疲惫身躯回到狭窄合租屋、背靠紧闭房门无声委屈落泪的画面，不提前进入袁逐风登门寻找或林家后续纠葛。",
+  "forbidden": "禁止提前描写林知允与袁逐风正式确立恋爱关系；禁止提前描写秦氏家族破产倒闭的全面结果；禁止提前描写林母幡然悔悟向林知允道歉。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/知京冬风雪_第11-20集/outline_E1-E10.md",
+  "output_hash": "633d4448e0b7f59f91285430d8cbe2c2"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在便衣警察以涉嫌在地下车库谋杀夏成为由将苏澈戴上手铐带走的那一刻，不提前描写后续审讯、案情侦破或幕后真凶的揭晓。",
+  "forbidden": "禁止描写地下车库杀害夏成的真正凶手身份；禁止描写苏澈在审讯室内的辩护与脱困过程；禁止描写宁栀动用刑辩律师团翻盘的司法交锋。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_hook1209/退婚后，前女友小姨绑我去领证_第21-30集/outline_E1-E10.md",
+  "output_hash": "04d0d3ea1de6fba76a7949515bb9708e"
+}

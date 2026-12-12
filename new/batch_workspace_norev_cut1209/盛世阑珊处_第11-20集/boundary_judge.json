@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在盛世在车内翻看顾阑珊四处碰壁、变卖旧物的账单，得知她陷入经济绝境的全貌后，握着方向盘陷入极度的懊悔与自责中。",
+  "forbidden": "禁止描写盛世当面向顾阑珊道歉弥补；禁止描写盛世对顾夫人与顾家展开公开报复清算；禁止提前公开盛世与顾阑珊的隐婚身份。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_hook1209/盛世阑珊处_第11-20集/outline_E1-E10.md",
+  "output_hash": "1d76d6c7b261f01e66fee1a0f045c0f7"
+}

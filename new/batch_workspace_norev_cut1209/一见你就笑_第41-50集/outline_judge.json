@@ -1,0 +1,15 @@
+{
+  "done": false,
+  "score": 92,
+  "feedback": "因果逻辑严密，各段承接紧凑，人物动机符合身份与情境设定；结尾钩子分布自然且切在兑现前一拍，情感递进层次丰富，未突破既定剧情边界。\n\n钩子不合格：\n- 第4段结尾「沈乐欢近距离挑眉轻笑出声：“宋大律师，你闻闻自己这满身的味儿。”」：和上一段同为越界\n- 第8段结尾「沈乐欢随手拿了一盒促销的芥末味怪味饼干起哄让宋喻清尝，直接递到了他眼皮底下。」：和上一段同为越界\n\n大纲未写到的原子主张，补进对应段落，写清谁做了什么、结果是什么，不要新编事件：\n- [主线] 宋喻清在医院不仅遭商业对手徐嘉畅趁火打劫",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 190,
+  "round": 2,
+  "claim_repair": true,
+  "use_reversal": false,
+  "char_count": 3007,
+  "output": "batch_workspace_norev_hook1209/一见你就笑_第41-50集/outline_E1-E10.md"
+}

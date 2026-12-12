@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果链严密连贯，严格遵守调性卡与边界约束，每段结尾卡点均切在动作或言语结果兑现前一拍，人物动机明确，情感钩子占比充足，整体逻辑完成度高。\n\n钩子不合格：\n- 第5段结尾「林母为保住房子慌忙翻出手机按下拨号键，当着秦晓彤的面按下了免提键。」：和上一段同为纯外部危险\n- 第6段结尾「酒保刚要开口劝阻，秦晓彤一把推开他的手，踩着高跟鞋径直向卡座包厢走去。」：和上一段同为纯外部危险\n- 第10段结尾「林知允终究没能忍住，在紧闭的门后死死咬住风衣衣袖，将汹涌而出的委屈哽咽狠狠压回喉咙，单薄的肩膀在黑暗中剧烈颤抖着抽搐起来」：是已收束，不是钩子",
+  "hook_problems": 3,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 155,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 2831,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_wrev_1212_m02fix/知京冬风雪_第11-20集/outline_E1-E10.md"
+}

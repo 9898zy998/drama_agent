@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在周岩亮出警官证与手铐，通报夏成在地下车库暴毙身亡并当场逮捕扣押苏澈的瞬间。",
+  "forbidden": "禁止提前描写夏成暴毙的具体死因与背后真凶线索，禁止描写警局内部审讯细节，禁止提前描写宁栀动用财团法务力量捞人的后续较量。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/退婚后，前女友小姨绑我去领证_第21-30集/outline_E1-E10.md",
+  "output_hash": "eff0152ddad3fcba23ee54bdf49ea8b6"
+}

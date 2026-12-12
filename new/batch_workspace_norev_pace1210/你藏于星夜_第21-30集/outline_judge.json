@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果逻辑严密，各段结尾均有效卡在冲突或情绪反转的高潮前一拍，人物动机明确，场景转换与情绪递进完全贴合调性卡及设定。\n\n钩子不合格：\n- 第3段结尾「救护车在江家老宅庭院停稳，医护人员正准备卸下担架。江星夜猛地拉开车门跳了上去。」：和上一段同为越界\n- 第6段结尾「江星夜僵在原地，紧攥门把手的指节泛白，眼中的担忧与心疼瞬间褪尽，转为刺骨的冰冷与滔天恨意。」：最后一句不是动作、来人或台词",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 129,
+  "round": 5,
+  "use_reversal": false,
+  "char_count": 2014,
+  "output": "batch_workspace_norev_bg1210/你藏于星夜_第21-30集/outline_E1-E10.md"
+}

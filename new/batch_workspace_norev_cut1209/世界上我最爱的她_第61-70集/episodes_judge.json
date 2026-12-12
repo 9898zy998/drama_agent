@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "E10【钩子】原文必须从正文最后一句原样摘出：月光透过破旧的窗棂洒在黎千桦脸上，她眼中燃起滔天恨意，暗自筹划向许魏和白苏苏展开更加决绝的新报复。"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "batch_workspace_norev_cut1209/世界上我最爱的她_第61-70集/episodes_E1-E10.md"
+}

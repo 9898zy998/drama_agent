@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严丝合缝，各段结尾均收在结果兑现前一拍，情感钩子占比达80%，严格恪守了第30集门外信任断裂的结局边界，身体状态与动作动机符合人设与调性卡约束。\n\n钩子不合格：\n- 第3段结尾「江星夜转身欲走，江俊突然从侧廊阴暗处闪出伸手拦在江星夜身前，冷笑着讥讽江若寒舍命挡灾不过是演戏争权的手段。」：和上一段同为有人出现\n- 第9段结尾「江若寒冷酷的话音刚落，门外阴影里的江星夜整个人如遭雷击，悬在半空正欲推门探望的手猛然僵在原地。」：和上一段同为误会",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 93,
+  "missing_claims": [],
+  "claim_hits": 150,
+  "round": 3,
+  "use_reversal": false,
+  "char_count": 2599,
+  "output": "batch_workspace_nowrev_1212/你藏于星夜_第21-30集/outline_E1-E10.md"
+}

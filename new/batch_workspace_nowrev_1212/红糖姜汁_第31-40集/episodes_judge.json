@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "E10【钩子】原文必须从正文最后一句原样摘出：只要我把她哄回身边，整个贺家迟早是我的囊中之物。”"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "batch_workspace_nowrev_1212/红糖姜汁_第31-40集/episodes_E1-E10.md"
+}

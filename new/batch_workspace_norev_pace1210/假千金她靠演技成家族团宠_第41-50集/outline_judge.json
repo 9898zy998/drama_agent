@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果链条严密，情节推进环环相扣，身体状态连续无错位，情感钩子占比达标且结尾均卡在结果兑现前一拍，完美契合调性卡与边界限制。\n\n钩子不合格：\n- 第8段结尾「两人的呼吸瞬间交错在一处，唐礼缓缓抬起另一只手，指尖已触碰到了周习微泛红的脸颊边缘。」：和上一段同为越界\n- 第10段结尾「书房大门被重重甩上，独留僵在原地的周习微瘫坐在椅上，陷入真实身份即将败露的绝境与剧烈纠结中，惨白着脸无力地抓紧了桌沿。」：最后一句不是动作、来人或台词",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 162,
+  "round": 5,
+  "use_reversal": false,
+  "char_count": 2605,
+  "output": "batch_workspace_norev_bg1210/假千金她靠演技成家族团宠_第41-50集/outline_E1-E10.md"
+}

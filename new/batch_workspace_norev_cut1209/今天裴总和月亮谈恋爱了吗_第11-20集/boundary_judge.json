@@ -1,0 +1,17 @@
+{
+  "landing": "停在裴老太太得知孙子与保姆举止亲密后，决定亲自前往别墅过问此事那一刻。",
+  "forbidden": "禁止提前描写老太太抵达别墅后与何月亮当面对质、施压赶人，禁止提前描写裴屿白在老太太面前公开维护保姆，禁止提前描写何月亮的身世反转或债务彻底还清。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_hook1209/今天裴总和月亮谈恋爱了吗_第11-20集/outline_E1-E10.md",
+  "output_hash": "adc58f32d1c71a938d1ad862dbbea510"
+}

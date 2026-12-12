@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在第10集何月亮将热气腾腾的独家药膳面小心翼翼递到裴屿白面前的瞬间。",
+  "forbidden": "禁止提前揭晓金丝雀与保姆的合同错位真相，禁止提前揭穿何月亮走错楼层的事实，禁止提前发生告白、接吻或男女私情确认。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_hook1209/今天裴总和月亮谈恋爱了吗_第1-10集/outline_E1-E10.md",
+  "output_hash": "0cf8a7e375eaaa67d50e02bd67bb36a6"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在宋喻清反手握住沈乐欢的手、低声许诺将所有生日愿望转送给她且她可以随时向自己许愿的那一刻。",
+  "forbidden": "禁止提前描写两人正式确立恋爱关系后的公开官宣、同床共枕等后续情节。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/一见你就笑_第51-60集/outline_E1-E10.md",
+  "output_hash": "e862578884cf673a39247546c55dcbd3"
+}

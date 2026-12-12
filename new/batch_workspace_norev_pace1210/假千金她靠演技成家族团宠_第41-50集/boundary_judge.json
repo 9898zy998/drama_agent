@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在唐礼神色骤变抽身快步离去、周习微独自僵在原地陷入真实身份即将败露的绝境与纠结中。",
+  "forbidden": "禁止提前描写唐礼赶赴疗养院与真千金叶芯婷见面的具体场景；禁止提前描写叶芯婷苏醒后的言行口供；禁止提前描写顾霜得知真相后的反应；禁止提前描写周习微身份被彻底揭穿后的处置过程。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/假千金她靠演技成家族团宠_第41-50集/outline_E1-E10.md",
+  "output_hash": "bd5872b319fa9131654db6d1dabb22b5"
+}

@@ -1,0 +1,15 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "全篇各段因果链条严密，人物行动动机明确且符合角色性格。各集结尾钩子切点精准，均落在行动或台词兑现前的一拍，且下一段开头能顺畅接住上段情境。无重复互动模式，身体状态和情感推进连贯自然，严格遵守了边界约束。\n\n钩子不合格：\n- 第10段结尾「月光透过破旧的窗棂洒在黎千桦脸上，她眼中燃起滔天恨意，暗自筹划向许魏和白苏苏展开更加决绝的新报复。」：是已收束，不是钩子；最后一句不是动作、来人或台词\n\n大纲未写到的原子主张，补进对应段落，写清谁做了什么、结果是什么，不要新编事件：\n- [进入状态 · 人物目标] 黎千桦：护住无辜的赵安琪",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 141,
+  "round": 4,
+  "claim_repair": true,
+  "use_reversal": false,
+  "char_count": 3091,
+  "output": "batch_workspace_norev_hook1209/世界上我最爱的她_第61-70集/outline_E1-E10.md"
+}

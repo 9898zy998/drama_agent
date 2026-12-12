@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在姜枝在茶室包厢与苏恬低声交谈时，突然听到隔壁包厢传来宋昭与其朋友高声谈论旧事的声音而屏住呼吸愣在原地那一刻。",
+  "forbidden": "禁止提前揭晓隔壁包厢宋昭与朋友谈论的“旧事”具体内幕；禁止提前展开姜枝与贺政宗的相认或正面对质；禁止提前描写谢迟在暗恋期间为姜枝所做的深层筹谋被公开。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_hook1209/红糖姜汁_第31-40集/outline_E1-E10.md",
+  "output_hash": "1264fb929a4ee5753d51a9a6522d0cbb"
+}

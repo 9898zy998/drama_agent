@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在姜枝与苏恬在茶室隔着薄木雕花屏风，猝不及防听到隔壁宋昭正与朋友得意谈起接近姜枝的真实目的与利益算计，姜枝瞬间僵在原地的画面。",
+  "forbidden": "1. 禁止提前描写姜枝与生父贺政宗正式相认或当面对质的场景。\n  2. 禁止提前描写姜枝当面揭穿并惩戒宋昭商业算计的后续对决。\n  3. 禁止提前描写谢迟得知宋昭在隔壁包厢算计后的反击行动。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/红糖姜汁_第31-40集/outline_E1-E10.md",
+  "output_hash": "1ce692ecda71336cad1ec607b41a93b6"
+}

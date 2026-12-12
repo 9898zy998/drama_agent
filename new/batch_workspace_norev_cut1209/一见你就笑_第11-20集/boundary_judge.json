@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在沈乐欢说完告诫决绝摔门离去、宋喻清独自在轮椅上面色沉郁看着空荡房门的画面，绝不提前进入下一区间。",
+  "forbidden": "禁止提前描写沈乐欢离开宋家后的去向与求职、宋喻清在沈乐欢走后的悔意与追查、管家对宋喻清的私下劝导，以及徐嘉畅遭驱逐后的后续报复行动。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_hook1209/一见你就笑_第11-20集/outline_E1-E10.md",
+  "output_hash": "d5a0a8fdef8914532aaebe43f6dd802e"
+}

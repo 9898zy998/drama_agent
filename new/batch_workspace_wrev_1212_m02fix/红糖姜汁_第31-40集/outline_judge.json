@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果逻辑完整严密，各人物动作均紧密贴合当下动机与情感推进阶段；每集结尾钩子卡点精准且均落足在结果兑现前一拍，情感钩子占比充足，场景过渡与分段设置合理，符合调性卡要求。\n\n钩子不合格：\n- 第4段结尾「谢迟俯身为她拉开副驾驶车门，低头替她系安全带时，两人的鼻尖猝不及防在昏暗光线中轻蹭而过，谢迟停在安全带卡扣上的手顿住，哑」：和上一段同为承诺或告白",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 164,
+  "round": 3,
+  "use_reversal": false,
+  "char_count": 2715,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_wrev_1212_m02fix/红糖姜汁_第31-40集/outline_E1-E10.md"
+}

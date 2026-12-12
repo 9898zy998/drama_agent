@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密，信息流动与身体状态前后连贯；结尾均卡在动作与台词兑现前一拍，下一段有效承接；情感钩子占比充足，亲密尺度严格契合调性卡与结局边界，人物动机与分寸自然准确。\n\n钩子不合格：\n- 第10段结尾「斑驳光影流转的幕布前，冬日老电影放映结束，最终在投影幕布前深情相拥吻定情，袁逐风与林知允在幕布前深情拥吻。」：是已收束，不是钩子；最后一句不是动作、来人或台词",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 143,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 2895,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_nowrev_1212_m02fix/知京冬风雪_第31-40集/outline_E1-E10.md"
+}

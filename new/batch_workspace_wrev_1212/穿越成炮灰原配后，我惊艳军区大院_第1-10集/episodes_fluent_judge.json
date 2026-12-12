@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "重标后仍有 1 处标注问题"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "batch_workspace_wrev_1212/穿越成炮灰原配后，我惊艳军区大院_第1-10集/episodes_fluent_E1-E10.md"
+}

@@ -1,0 +1,17 @@
+{
+  "landing": "原始梗概的结尾：「最终剧情停在林知允独自回家，因生母贬低的话语委屈落泪」。落点是这件事写到的最后一个动作、那句话或那个发现发生的那一刻；这一刻之后的反应、对峙、追问、后续安排都在落点之后。（故事计划写的落点：严格停在林知允独自回到出租屋门后无声委屈落泪的那一刻。。和梗概结尾不一致时以梗概结尾为准。）",
+  "forbidden": "禁止提前描写袁逐风查明谣言源头并对秦家实施反制；禁止提前描写林知允与袁逐风在工位再次相遇并知晓清吧争执；禁止提前描写男女主正式确认恋爱关系或肢体拥抱接吻。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_wrev_1212_m02fix/知京冬风雪_第11-20集/outline_E1-E10.md",
+  "output_hash": "2874d8fecc27dec584c9e6d5e987011b"
+}

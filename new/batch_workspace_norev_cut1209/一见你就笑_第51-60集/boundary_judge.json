@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在宋喻清在车厢内替沈乐欢理开发丝并主动许诺“今后无论遇到什么事，都可以随时向自己许愿”这一刻，不进入二人上楼进屋或次日清晨的后续剧情。",
+  "forbidden": "禁止提前描写两人正式确立名义关系后的同居生活或见家长剧情；禁止提前描写沈乐欢向宋喻清许下具体愿望的内容。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_hook1209/一见你就笑_第51-60集/outline_E1-E10.md",
+  "output_hash": "772c93d952ccae40b68056ae501bcdf2"
+}

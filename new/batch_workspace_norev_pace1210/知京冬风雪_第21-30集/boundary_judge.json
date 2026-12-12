@@ -1,0 +1,17 @@
+{
+  "landing": "本段明确停在袁逐风用力攥紧骨节泛白的手、毅然决然转身没入漆黑风雪中奔赴寻仇绝杀对峙的瞬间。",
+  "forbidden": "禁止提前描写旧厂区内袁逐风与江一平的具体交手过程与搏杀结果；禁止提前揭露当年绑架案的幕后更深层秘密；禁止提前描写林知允从ICU苏醒过来。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/知京冬风雪_第21-30集/outline_E1-E10.md",
+  "output_hash": "d7009902910f7ef09671f1305f2dca1e"
+}

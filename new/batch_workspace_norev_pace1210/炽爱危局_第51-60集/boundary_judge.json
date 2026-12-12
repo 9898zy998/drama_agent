@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在第60集结尾温凝接过谢之屿与涉案仇人黄涛的旧合照时目光剧颤、脸色骤然大变，且谢之屿推门而入对视之处，绝不提前揭晓合照背后的真实原委，亦不展开后续对质。",
+  "forbidden": "禁止提前解释谢之屿与黄涛合影的历史背景；禁止在第60集前描写温凝对谢之屿产生动摇或怀疑；禁止提前展开对二房何芝录音的公开处置。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/炽爱危局_第51-60集/outline_E1-E10.md",
+  "output_hash": "d146a096bdc11bbb4bb87bd5b551d830"
+}

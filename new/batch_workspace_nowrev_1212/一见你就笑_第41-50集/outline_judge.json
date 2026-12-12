@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密，情节推进自然顺畅。各段结尾钩子形式多样（台词、来人、动作），均停留在结果兑现前一拍，且下一段开头承接紧凑。情感相关钩子占比满分，人物动机清晰且符合调性卡要求，未出现越界亲密或恶性冲突，轻喜与甜宠元素分配得当。\n\n钩子不合格：\n- 第8段结尾「沈乐欢的心跳猝不及防漏跳了半拍，宋喻清腾出一只手从她怀里抽走那包怪味饼干扬了扬：“再闹，回去第一个吃的就是你。”」：和上一段同为越界",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 163,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 3045,
+  "output": "batch_workspace_nowrev_1212/一见你就笑_第41-50集/outline_E1-E10.md"
+}

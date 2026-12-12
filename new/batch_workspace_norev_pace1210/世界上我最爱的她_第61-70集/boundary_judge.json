@@ -1,0 +1,17 @@
+{
+  "landing": "停在安全屋内黎千桦看着被安置的孩子与念念遗物，眼泪干涸、眼神转向冰冷决绝，在心底布下向许魏与白苏苏展开全新报复计划的瞬间。",
+  "forbidden": "禁止描写黎千桦复仇计划的具体执行过程，禁止描写许魏与白苏苏被法庭定罪判刑的最终画面，禁止描写赵安琪公堂作证的情节。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/世界上我最爱的她_第61-70集/outline_E1-E10.md",
+  "output_hash": "5705128e01026ee72eb7213a45808404"
+}

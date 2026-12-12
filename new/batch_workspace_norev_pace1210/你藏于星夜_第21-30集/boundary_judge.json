@@ -1,0 +1,17 @@
+{
+  "landing": "停在第30集江星夜在书房门外听完江若寒嗤笑后僵在原地、指节泛白、眼中担忧瞬间褪尽转为刺骨冰冷与滔天恨意的那一刻。",
+  "forbidden": "本段不描写江星夜推门质问江若寒，不描写江星夜展开反击报复，不揭示江若寒苦肉计背后的深层情感隐情。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/你藏于星夜_第21-30集/outline_E1-E10.md",
+  "output_hash": "7a634bb083e382b1605e454c731c1e12"
+}

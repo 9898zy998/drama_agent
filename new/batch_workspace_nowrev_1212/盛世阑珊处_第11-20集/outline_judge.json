@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果逻辑严密，各段结尾均收在动作或冲突兑现前一拍，人物动机明确，情感钩子占比充足（9/10），完美契合调性卡要求。\n\n钩子不合格：\n- 第4段结尾「顾阑珊跪在原地，双手紧紧压住睡袍下摆，哑声答道：“我听盛总安排。”」：和上一段同为误会\n- 第10段结尾「深夜独自坐在车内的盛世紧紧攥着那份记录顾阑珊受困真相的调查报告，指节因用力而发白，胸口发闷，愈发懊悔，猛地抬手捂住剧烈起」：是已收束，不是钩子；最后一句不是动作、来人或台词",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 130,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 2458,
+  "output": "batch_workspace_nowrev_1212/盛世阑珊处_第11-20集/outline_E1-E10.md"
+}

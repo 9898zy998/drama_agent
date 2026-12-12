@@ -1,0 +1,17 @@
+{
+  "landing": "停在裴家老太太吩咐备车、决定亲自登门过问让孙子乱了分寸的女人的时刻。",
+  "forbidden": "禁止提前描写裴家老太太抵达别墅与何月亮当面交锋；禁止提前揭晓商业对手下药的详细幕后黑手；禁止男女主在本段确立恋爱关系或发生接吻。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/今天裴总和月亮谈恋爱了吗_第11-20集/outline_E1-E10.md",
+  "output_hash": "e0aecc7ac7d5b168ffc4b5dac50a1c7b"
+}

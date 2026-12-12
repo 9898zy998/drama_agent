@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在第30集江星夜在书房门外撞破江若寒与医生的交易、眼底关切彻底化为刺骨恨意的一刻。",
+  "forbidden": "禁止提前描写江星夜推门当面揭穿江若寒、兄妹二人当场对质争吵、江星夜展开反击报复以及江若寒得知败露后的反应。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_hook1209/你藏于星夜_第21-30集/outline_E1-E10.md",
+  "output_hash": "c84bc36a283ac2f315f971ad263bd9ac"
+}

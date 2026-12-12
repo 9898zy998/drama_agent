@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在盛世在书房翻看解雇记录得知真相后、独自站在窗前陷入极度自责懊悔的瞬间，不进入盛世当面道歉、找顾夫人清算或两人和解等后续区间。",
+  "forbidden": "禁止提前描写盛世当面找顾阑珊坦白当年的误会；禁止描写盛世出手惩治顾夫人与苏娇娇；禁止描写盛世公开两人隐婚身份；禁止描写顾恩病情好转苏醒。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/盛世阑珊处_第11-20集/outline_E1-E10.md",
+  "output_hash": "89ab11993f1582a6f8ecd83a4b4fbb72"
+}

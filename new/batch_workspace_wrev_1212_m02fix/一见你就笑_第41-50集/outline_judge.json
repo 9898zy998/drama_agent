@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密连续，情感钩子占比高达9成，断点均卡在动作或台词兑现前一拍，且紧密契合甜宠喜剧轻快护短的调性约束与结局边界。\n\n钩子不合格：\n- 第8段结尾「两人走到超市门口，沈乐欢冷不防伸手去夺他手肘挂着的购物袋，拉扯间塑料袋绳猛地勒紧，整袋零食摇摇欲坠地朝地面砸去。」：和上一段同为出糗或穿帮\n- 第9段结尾「沈乐欢见他眼尾泛红，狡黠地歪头凑到他眼皮底下笑话他堂堂宋总居然被饼干欺负哭了。」：和上一段同为出糗或穿帮",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 156,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 3330,
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_wrev_1212_m02fix/一见你就笑_第41-50集/outline_E1-E10.md"
+}

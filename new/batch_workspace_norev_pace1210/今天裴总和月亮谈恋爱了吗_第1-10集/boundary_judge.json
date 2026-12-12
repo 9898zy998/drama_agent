@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在第10集何月亮笑眯眯地掏出打卡表，催促裴屿白在满意度一栏签字画押。",
+  "forbidden": "禁止提前挑明两人在保姆与金丝雀身份上的认知错位；禁止提前描写裴屿白对何月亮动心或深情告白；禁止提前描写老家盖房尾款结清；禁止提前引出陆渺西后续的报复破坏。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/今天裴总和月亮谈恋爱了吗_第1-10集/outline_E1-E10.md",
+  "output_hash": "ac053ddf5f86df4db9a90f4217058a01"
+}

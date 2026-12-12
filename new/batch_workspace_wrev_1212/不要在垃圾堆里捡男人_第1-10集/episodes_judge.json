@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "E10【钩子】原文必须从正文最后一句原样摘出：顾铭轩低头看着文书上赫然印着的“法院传票”与“离婚诉讼立案”字样，整张脸上的傲慢瞬间凝固。"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "batch_workspace_norev_1211/不要在垃圾堆里捡男人_第1-10集/episodes_E1-E10.md"
+}

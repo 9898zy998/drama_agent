@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "重标后仍有 1 处标注问题"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "batch_workspace_nowrev_1212/时光和你都很美_第11-20集/episodes_fluent_E1-E10.md"
+}

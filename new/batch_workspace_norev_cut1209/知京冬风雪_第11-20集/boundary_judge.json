@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在第20集结尾林知允独自靠在公寓楼下的路灯旁无声落泪，未进入后续剧情。",
+  "forbidden": "禁止提前描写林知允与林母当面断绝血缘关系；禁止提前描写袁逐风动用资本全面反制秦家破产；禁止提前描写袁逐风向林知允正式告白或确立恋爱婚姻关系。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_hook1209/知京冬风雪_第11-20集/outline_E1-E10.md",
+  "output_hash": "f646b481ca0912554894556268450a9b"
+}

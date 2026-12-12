@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "大纲结构严密，完整落地了world_bible与story_plan的所有设定与限定动作。因果链条闭环清晰，人物行动动机明确无越级，身体接触与情感推拉符合都市甜宠恋爱调性，每集结尾均有效停在结果兑现前一拍，情感钩子占比充实且场景分布合理。\n\n钩子不合格：\n- 第5段结尾「两人刚步入家门外的楼道暖光下，谢迟忽然停住脚步转身将姜枝轻抵在门扉旁，低头轻捧住了她滚烫的脸颊，嘴唇随即印上了她的唇瓣。」：和上一段同为越界\n- 第10段结尾「两人猝不及防地意外听到隔壁包厢里宋昭正与朋友得意谈起接近姜枝的真实目的与利益算计，姜枝瞬间僵在原地。」：最后一句不是动作、来人或台词",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 98,
+  "missing_claims": [],
+  "claim_hits": 161,
+  "round": 2,
+  "use_reversal": false,
+  "char_count": 2618,
+  "output": "batch_workspace_norev_bg1210/红糖姜汁_第31-40集/outline_E1-E10.md"
+}

@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "E8【钩子】写能拍出来的动作、来人或台词，不要用「到底」"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "batch_workspace_wrev_1212/知京冬风雪_第21-30集/episodes_E1-E10.md"
+}

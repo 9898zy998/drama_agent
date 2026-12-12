@@ -1,0 +1,17 @@
+{
+  "landing": "严格停在第10集苏景年神色从容地通知顾铭轩准时前往法院办理离婚调解后转身驱车离去的一刻。",
+  "forbidden": "禁止描写法院正式开庭调解结果、离婚证领取的具体过程、顾氏公司股价大跌退市的商战细节，以及苏景年重返投行巅峰的后续情节。",
+  "removed": [],
+  "rounds": [
+    {
+      "round": 1,
+      "proposed": 0,
+      "removed": 0,
+      "rejected": []
+    }
+  ],
+  "removed_chars": 0,
+  "feedback": "",
+  "output": "batch_workspace_norev_bg1210/不要在垃圾堆里捡男人_第1-10集/outline_E1-E10.md",
+  "output_hash": "6d4778167ad547c2539aca1d9817f0ff"
+}

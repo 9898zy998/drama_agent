@@ -1,0 +1,8 @@
+{
+  "done": false,
+  "problems": [
+    "E3【钩子】原文必须从正文最后一句原样摘出：【人物视角】江肆野自小在这栋老宅野惯了，以为宅子仍是旧时布局，打定主意要在一众新人面前亮明二少爷的主场威风，省得日后受拘束。"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "/data/flux/zhangruizhi/agent_new/batch_workspace_wrev_1212_m02fix/姐姐结婚后，我被姐夫他弟宠上天_第1-10集/episodes_E1-E10.md"
+}

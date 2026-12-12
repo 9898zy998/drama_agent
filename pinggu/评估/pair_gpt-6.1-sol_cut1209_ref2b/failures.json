@@ -1,0 +1,362 @@
+[
+  {
+    "文件": "一见你就笑_第41-50集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：Remote end closed connection without response"
+  },
+  {
+    "文件": "一见你就笑_第51-60集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：Remote end closed connection without response"
+  },
+  {
+    "文件": "今天裴总和月亮谈恋爱了吗_第1-10集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "你藏于星夜_第21-30集.md",
+    "对手": "deepseek-v4-pro",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "今天裴总和月亮谈恋爱了吗_第1-10集.md",
+    "对手": "03_DOC-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "今天裴总和月亮谈恋爱了吗_第1-10集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "今天裴总和月亮谈恋爱了吗_第11-20集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "你藏于星夜_第21-30集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "你藏于星夜_第21-30集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "你藏于星夜_第21-30集.md",
+    "对手": "04_BoN-LLM",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "假千金她靠演技成家族团宠_第41-50集.md",
+    "对手": "02_Re3-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "假千金她靠演技成家族团宠_第41-50集.md",
+    "对手": "03_DOC-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "假千金她靠演技成家族团宠_第41-50集.md",
+    "对手": "04_BoN-LLM",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "假千金她靠演技成家族团宠_第41-50集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "假千金她靠演技成家族团宠_第41-50集.md",
+    "对手": "deepseek-v4-pro",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "假千金她靠演技成家族团宠_第41-50集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第1-10集.md",
+    "对手": "02_Re3-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第1-10集.md",
+    "对手": "03_DOC-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第1-10集.md",
+    "对手": "04_BoN-LLM",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第1-10集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第1-10集.md",
+    "对手": "deepseek-v4-pro",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "姐姐结婚后，我被姐夫他弟宠上天_第1-10集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "炽爱危局_第51-60集.md",
+    "对手": "02_Re3-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "炽爱危局_第51-60集.md",
+    "对手": "03_DOC-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "炽爱危局_第51-60集.md",
+    "对手": "04_BoN-LLM",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "炽爱危局_第51-60集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "炽爱危局_第51-60集.md",
+    "对手": "deepseek-v4-pro",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "炽爱危局_第51-60集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "盛世阑珊处_第11-20集.md",
+    "对手": "02_Re3-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "盛世阑珊处_第11-20集.md",
+    "对手": "03_DOC-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "盛世阑珊处_第11-20集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "盛世阑珊处_第11-20集.md",
+    "对手": "deepseek-v4-pro",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "盛世阑珊处_第11-20集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第11-20集.md",
+    "对手": "02_Re3-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第11-20集.md",
+    "对手": "03_DOC-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第11-20集.md",
+    "对手": "04_BoN-LLM",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第11-20集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第11-20集.md",
+    "对手": "deepseek-v4-pro",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第11-20集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第21-30集.md",
+    "对手": "02_Re3-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第21-30集.md",
+    "对手": "03_DOC-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第21-30集.md",
+    "对手": "04_BoN-LLM",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第21-30集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第21-30集.md",
+    "对手": "deepseek-v4-pro",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第21-30集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第31-40集.md",
+    "对手": "02_Re3-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第31-40集.md",
+    "对手": "03_DOC-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第31-40集.md",
+    "对手": "04_BoN-LLM",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第31-40集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第31-40集.md",
+    "对手": "deepseek-v4-pro",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "知京冬风雪_第31-40集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "私吻栀子_第21-30集.md",
+    "对手": "02_Re3-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "私吻栀子_第21-30集.md",
+    "对手": "03_DOC-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "私吻栀子_第21-30集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "私吻栀子_第21-30集.md",
+    "对手": "deepseek-v4-pro",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "私吻栀子_第21-30集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "穿越成炮灰原配后，我惊艳军区大院_第1-10集.md",
+    "对手": "02_Re3-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "穿越成炮灰原配后，我惊艳军区大院_第1-10集.md",
+    "对手": "03_DOC-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "穿越成炮灰原配后，我惊艳军区大院_第1-10集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "穿越成炮灰原配后，我惊艳军区大院_第1-10集.md",
+    "对手": "deepseek-v4-pro",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "穿越成炮灰原配后，我惊艳军区大院_第1-10集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "红糖姜汁_第31-40集.md",
+    "对手": "02_Re3-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "红糖姜汁_第31-40集.md",
+    "对手": "03_DOC-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "红糖姜汁_第31-40集.md",
+    "对手": "04_BoN-LLM",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "红糖姜汁_第31-40集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "红糖姜汁_第31-40集.md",
+    "对手": "deepseek-v4-pro",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "红糖姜汁_第31-40集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "退婚后，前女友小姨绑我去领证_第21-30集.md",
+    "对手": "02_Re3-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "退婚后，前女友小姨绑我去领证_第21-30集.md",
+    "对手": "03_DOC-inspired",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "退婚后，前女友小姨绑我去领证_第21-30集.md",
+    "对手": "claude-4.6-opus-qiniu",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "退婚后，前女友小姨绑我去领证_第21-30集.md",
+    "对手": "deepseek-v4-pro",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  },
+  {
+    "文件": "退婚后，前女友小姨绑我去领证_第21-30集.md",
+    "对手": "qwen3.8",
+    "错误": "5 次都失败：HTTP Error 402: Payment Required"
+  }
+]
