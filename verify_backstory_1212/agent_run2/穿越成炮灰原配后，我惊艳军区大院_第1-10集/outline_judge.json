@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果链严密连贯，段落尾部悬念与动作均停在兑现前一拍，人物动机明确，情感钩子占比达标，且严格遵守了边界与调性约束。\n\n钩子不合格：\n- 第2段结尾「夏青柠拉紧带着浓烈烟草与皂角气息的厚重军大衣，陆惊蛰那张冷峻如雕刻般的军官面容映入眼帘，两人目光在寒风中骤然对撞。」：最后一句不是动作、来人或台词\n- 第10段结尾「大院门内，刚换好一身利落工装走出来的夏青柠正巧抬眼，将院门口何珊珊拦路娇羞搭讪陆惊蛰的一幕清清楚楚看在眼里。」：最后一句不是动作、来人或台词",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 176,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 3166,
+  "output": "/data/flux/zhangruizhi/agent_new/verify_backstory_1212/agent_run2/穿越成炮灰原配后，我惊艳军区大院_第1-10集/outline_E1-E10.md"
+}

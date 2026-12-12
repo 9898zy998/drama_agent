@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 92,
+  "feedback": "大纲逻辑严密，因果链完整自然，严格遵守了年代文调性与人物行为分寸。每一段集尾均切在结果落地前一拍，情感钩子占比高达9成，且精准停留在何珊珊误认相亲对象的边界，未提前剧透后续打脸剧情。\n\n钩子不合格：\n- 第7段结尾「王明芳刚走，夏青柠端着空盆一转身，陆惊蛰长腿一迈从廊柱后走了出来。」：和上一段同为有人出现",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 150,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 2911,
+  "output": "/data/flux/zhangruizhi/agent_new/verify_backstory_1212/agent_run/穿越成炮灰原配后，我惊艳军区大院_第1-10集/outline_E1-E10.md"
+}

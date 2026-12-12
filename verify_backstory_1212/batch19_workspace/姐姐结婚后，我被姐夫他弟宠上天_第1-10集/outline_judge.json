@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果链条严密完整，人物行动动机明确自然；各集钩子精准卡在兑现前一拍，情感钩子占比充足且形态多样；严格遵守了结局边界与知情限制，喜剧元素与调性卡高度契合，无注水或违规操作。\n\n钩子不合格：\n- 第4段结尾「江肆野指尖的备用门卡“啪”的一声轻搭在门把手上，他挑眉看着随茉快步逃回对门房间，冷不防在背后扬声问了句：“跑这么急，怕我」：和上一段同为越界\n- 第8段结尾「随茉抽回手将面碗挪向另一侧，指尖“啪嗒”一声重重按亮了放在桌边的手机屏幕。」：和上一段同为越界",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 149,
+  "round": 4,
+  "use_reversal": false,
+  "char_count": 2750,
+  "output": "verify_backstory_1212/batch19_workspace/姐姐结婚后，我被姐夫他弟宠上天_第1-10集/outline_E1-E10.md"
+}

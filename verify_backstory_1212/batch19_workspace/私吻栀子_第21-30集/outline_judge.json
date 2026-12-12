@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严丝合缝，各段结尾钩子悬念充足且均紧扣人物情感推进，身体状态与人物心理递进自然，完全符合调性与边界约束。\n\n钩子不合格：\n- 第3段结尾「一辆黑色轿车无声停在路旁，车门推开，前来接温清栀的顾致礼恰好撞个正着两人正在交换联系方式的互动场景，目光沉沉地定在两人身」：和上一段同为有人出现\n- 第10段结尾「顾母欣慰地轻拍温清栀的手背连连夸赞，门外阶下的顾致礼隔着玻璃遥遥望着温清栀平静隐忍的神情，眸底满是痛悔与怅惘，下意识抬步」：是已收束，不是钩子",
+  "hook_problems": 2,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 153,
+  "round": 3,
+  "use_reversal": false,
+  "char_count": 2635,
+  "output": "verify_backstory_1212/batch19_workspace/私吻栀子_第21-30集/outline_E1-E10.md"
+}

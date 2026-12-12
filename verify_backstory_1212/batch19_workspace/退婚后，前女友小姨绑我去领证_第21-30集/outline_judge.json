@@ -1,0 +1,15 @@
+{
+  "done": false,
+  "score": 93,
+  "feedback": "因果链条严密完整，无知情越界；所有集尾均切在兑现前一拍，下一段首句在相同场景平稳接住；情感钩子占比充足，男女主互动克制温存且紧扣主线，成功避开了调性卡禁止项，严格停在既定结局边界。\n\n钩子不合格：\n- 第10段结尾「冰冷银亮的手铐伴随着清脆的咔嗒声严丝合缝地锁在苏澈的手腕上，刑警押解着神色平静的苏澈跨步塞进警车，警笛声撕裂夜空呼啸而去」：是已收束，不是钩子\n\n大纲未写到的原子主张，补进对应段落，写清谁做了什么、结果是什么，不要新编事件：\n- [第28集 · 结果] 毫不留恋地转身大步迈出贵宾室大门",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 184,
+  "round": 3,
+  "claim_repair": true,
+  "use_reversal": false,
+  "char_count": 3415,
+  "output": "verify_backstory_1212/batch19_workspace/退婚后，前女友小姨绑我去领证_第21-30集/outline_E1-E10.md"
+}

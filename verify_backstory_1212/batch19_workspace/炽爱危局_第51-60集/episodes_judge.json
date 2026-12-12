@@ -1,0 +1,9 @@
+{
+  "done": false,
+  "problems": [
+    "E2【钩子】写能拍出来的动作、来人或台词，不要用「是否」",
+    "E6【钩子】写能拍出来的动作、来人或台词，不要用「是否」"
+  ],
+  "model": "gemini-3.8-flash",
+  "output": "verify_backstory_1212/batch19_workspace/炽爱危局_第51-60集/episodes_E1-E10.md"
+}

@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果逻辑严密，人物动机清晰且符合财迷保姆与傲娇少爷的喜剧反差设定；肢体接触自然贴合剧情且未越级，调性与结局边界控制极佳，每集钩子形式多样且情感钩子充足。\n\n钩子不合格：\n- 第10段结尾「在何月亮亮晶晶的注视下，裴屿白神色微动，缓缓拿起了筷子。」：是已收束，不是钩子",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 173,
+  "round": 1,
+  "use_reversal": false,
+  "char_count": 2973,
+  "output": "verify_backstory_1212/batch19_workspace/今天裴总和月亮谈恋爱了吗_第1-10集/outline_E1-E10.md"
+}

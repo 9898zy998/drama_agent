@@ -1,0 +1,14 @@
+{
+  "done": false,
+  "score": 95,
+  "feedback": "因果链条严密连续，情感推进与外部冲突层次分明，人物行为完全符合其性格动机与阶段定位；各段结尾均稳准切在兑现前一拍且被下一段自然接住，严格恪守调性卡边界与结局要求。\n\n钩子不合格：\n- 第7段结尾「林知允终究没能忍住，在门后无声地委屈落泪。」：是已收束，不是钩子",
+  "hook_problems": 1,
+  "motive_problems": 0,
+  "motive_score": 100,
+  "missing_claims": [],
+  "claim_hits": 156,
+  "round": 5,
+  "use_reversal": false,
+  "char_count": 2813,
+  "output": "verify_backstory_1212/batch19_workspace/知京冬风雪_第11-20集/outline_E1-E10.md"
+}
