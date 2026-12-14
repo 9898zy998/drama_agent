@@ -19,12 +19,12 @@ import numpy as np
 
 from modules.m01_plan import DEFAULT_WORLD_MODEL
 from modules.m05b_retrieve_reversal import _embed, _load_embedder
-from prompt_loader import load_prompt, render_prompt
+from prompt_loader import load_prompt, render_prompt, set_prompt_context
 
 logger = logging.getLogger(__name__)
 
-LIBRARY_PATH = Path(__file__).resolve().parents[1] / "event_response_tagged_all.json"
-INDEX_PATH = LIBRARY_PATH.with_name("event_response_bge_m3.npz")
+LIBRARY_PATH = Path(__file__).resolve().parents[1] / "event_response_tagged.json"
+INDEX_PATH = LIBRARY_PATH.with_name("event_response_tagged_bge_m3.npz")
 
 BASE_FILENAME = "world_bible.md"
 ENRICHED_FILENAME = "world_bible_enriched.md"
@@ -50,6 +50,10 @@ HIT_COUNT = 40
 SITUATION_CAP = 10
 SIMILAR_PER_CLAIM = 10
 RANDOM_PER_CLAIM = 10
+# 调性卡写了误会时，每场另从台词误会条目里取的条数。
+GAP_PER_CLAIM = 5
+GAP_TAG = "台词误会"
+_GAP_NARRATION = re.compile(r"误以为|以为|只当|误当|认定|误认为|当成|看成|听成|脑补")
 SELECT_COUNT = 8
 MIN_LOGIC = 90
 MIN_FIT = 75
@@ -137,10 +141,30 @@ def _library_digest(rows: list[dict[str, Any]]) -> str:
 
 
 def _retrieval_text(row: dict[str, Any]) -> str:
-    """只匹配回应发生前的处境；结果及迁移提醒留给适配阶段。"""
+    """只匹配回应发生前的处境；结果及迁移提醒留给适配阶段。台词误会条目另带双方各自的理解。"""
     tags = [tag for tag in row.get("标签", [])
             if tag.startswith(("关系：", "情境：", "触发：", "关系:", "情境:", "触发:"))]
-    return "事件：" + row["事件"] + ("\n处境标签：" + "；".join(tags) if tags else "")
+    gap = [line.strip() for line in (row.get("备注") or "").splitlines()
+           if line.strip().startswith(("误会：", "双方理解："))]
+    return ("事件：" + row["事件"] + ("\n处境标签：" + "；".join(tags) if tags else "")
+            + ("\n" + "\n".join(gap) if gap else ""))
+
+
+def _is_gap_row(row: dict[str, Any]) -> bool:
+    return GAP_TAG in row.get("标签", []) and "原台词" in (row.get("备注") or "")
+
+
+def misunderstanding_frame(tone_card: str) -> str:
+    """调性卡里的「误会写法」一段；写的是「无」或没有这一段时返回空串。"""
+    match = re.search(r"^- 误会写法：[ \t]*(.*?)(?=^- [^\n]*：|\Z)", tone_card or "", re.M | re.S)
+    text = match.group(1).strip() if match else ""
+    return "" if not text or text.startswith("无") else text
+
+
+def _gap_query(frame: str) -> str:
+    """误会写法第 1 点写的是双方各自的认知和误会来源，作信息差检索的查询。"""
+    first = re.search(r"^\s*1\.\s*(.+)$", frame, re.M)
+    return (first.group(1) if first else frame.splitlines()[0]).strip()
 
 
 def _encode_retrieval(texts: list[str], backend: str) -> np.ndarray:
@@ -217,8 +241,10 @@ def retrieve_similar(
     index_path: Path = INDEX_PATH, k: int = HIT_COUNT,
     backgrounds: list[dict[str, Any]] | None = None, backend: str = "bge",
     per_situation: int | None = None, random_per_situation: int = 0, unique: bool = True,
+    gap_query: str = "", gap_per_situation: int = 0,
 ) -> list[dict[str, Any]]:
-    """每个局部处境先取最相似的若干条，再从其余条目里随机抽若干条。各场名额互不挤掉。"""
+    """每个局部处境先取最相似的若干条，再从其余条目里随机抽若干条。各场名额互不挤掉。
+    给了 gap_query 时，每场再用「这一场＋双方各自的认知」从台词误会条目里取 gap_per_situation 条。"""
     if k <= 0:
         return []
     if backend not in ("bge", "lexical"):
@@ -234,6 +260,9 @@ def retrieve_similar(
     if not situations:
         return []
     queries = [item["query"] for item in situations]
+    gap_cap = max(0, gap_per_situation) if gap_query else 0
+    if gap_cap:
+        queries += [item["query"] + "\n双方各自的理解：" + gap_query for item in situations]
     texts = [_retrieval_text(row) for row in rows]
     digest = _library_digest(rows)
     emb = None
@@ -260,10 +289,12 @@ def retrieve_similar(
             logger.info("事件回应索引已写入 %s（%s 条）", index_path, len(rows))
         query_vectors = _embed(model, tokenizer, device, queries)
     scores = query_vectors @ emb.T
+    gap_scores = scores[len(situations):]
+    scores = scores[:len(situations)]
     similar_cap = per_situation if per_situation else SITUATION_CAP
     random_cap = max(0, random_per_situation)
-    if per_situation or random_cap:
-        k = max(k, len(situations) * (similar_cap + random_cap))
+    if per_situation or random_cap or gap_cap:
+        k = max(k, len(situations) * (similar_cap + random_cap + gap_cap))
     orders = np.argsort(-scores, axis=1, kind="stable")
     rng = np.random.default_rng(zlib.crc32((overview or "").encode("utf-8")) & 0xFFFFFFFF)
     hits = []
@@ -273,14 +304,15 @@ def retrieve_similar(
     def take(q: int, situation: dict[str, Any], idx: int, kind: str) -> bool:
         if len(hits) >= k:
             return False
+        score = float((gap_scores if kind == "信息差" else scores)[q, idx])
         match = {"名称": situation["name"], "查询": situation["query"],
                  "位置": situation.get("position", 0),
-                 "相似度": round(float(scores[q, idx]), 4), "召回": kind}
+                 "相似度": round(score, 4), "召回": kind}
         if unique and idx in seen:
             seen[idx]["命中处境"].append(match)
             return False
         hit = _hit(rows[idx], idx, source=f"处境/{situation['name']}",
-                   tag=situation["name"], score=float(scores[q, idx]))
+                   tag=situation["name"], score=score)
         hit.update({"候选": len(hits) + 1, "概述背景": profile,
                     "查询": situation["query"], "查询位置": situation.get("position", 0),
                     "召回": kind, "命中处境": [match]})
@@ -288,6 +320,8 @@ def retrieve_similar(
         hits.append(hit)
         return True
 
+    # 双方认知对各场相同，不去重的话各场会取到同一批台词误会条目。
+    gap_taken: set[int] = set()
     for q, situation in enumerate(situations):
         ranking = [int(idx) for idx in orders[q]]
         used: set[int] = set()
@@ -298,6 +332,18 @@ def retrieve_similar(
             used.add(idx)
             if take(q, situation, idx, "相似"):
                 got += 1
+        if gap_cap:
+            got = 0
+            for idx in np.argsort(-gap_scores[q], kind="stable"):
+                idx = int(idx)
+                if got >= gap_cap:
+                    break
+                if idx in used or idx in gap_taken or not _is_gap_row(rows[idx]):
+                    continue
+                used.add(idx)
+                gap_taken.add(idx)
+                if take(q, situation, idx, "信息差"):
+                    got += 1
         pool = [idx for idx in ranking if idx not in used]
         draw = min(random_cap, len(pool))
         if draw:
@@ -627,6 +673,7 @@ _NAME_STOP = frozenset({
     "心腹", "助理", "秘书", "股东", "刑警", "黑帮", "杀手", "继母", "董事", "代理", "公司",
     "母亲", "父亲", "两人", "星星", "老宅", "集团", "叶家", "手机", "客厅", "打火机",
     "气球", "大衣", "风雪", "毒品", "回国", "商会", "试探", "性格", "常年", "扫码", "故意", "当年", "调香",
+    "当场", "当众", "甚至", "对方", "关系", "弟弟", "哥哥", "姐姐", "妹妹", "自己的", "她的", "他的", "骨灰", "骨灰盒",
 })
 
 
@@ -649,7 +696,7 @@ def _story_names(overview: str) -> list[str]:
             1 for index in hits
             if index == 0 or text[index - 1] in _NAME_BOUND or text[index - 1] in _NAME_TITLE
         )
-        if bounded >= 2 and bounded / len(hits) >= 0.5:
+        if bounded >= 2 and (bounded / len(hits) >= 0.5 or (len(name) == 3 and len(hits) >= 3)):
             kept.append(name)
     return kept
 
@@ -1075,12 +1122,15 @@ def _repair_repeats(overview: str, hits: list[dict[str, Any]], *, model: str) ->
 
 def _enforce_later_appearance(hits: list[dict[str, Any]], overview: str) -> None:
     for hit in hits:
+        if not _rewrite_eligible(hit):
+            continue
         reason = _later_appearance_block(str(hit.get("改写") or ""), overview)
         if not reason:
             continue
         hit["接后文"] = False
         hit["逻辑性"] = min(int(hit.get("逻辑性") or 0), MIN_LOGIC - 1)
         hit["理由"] = reason
+        _reject(hit, reason)
 
 
 def _parse_by_id(raw: str, key: str) -> dict[int, dict[str, Any]]:
@@ -1100,6 +1150,7 @@ def _parse_by_id(raw: str, key: str) -> dict[int, dict[str, Any]]:
 
 
 _SPLIT_HINT = re.compile(r"分开|分头|独自|一个人|去找|找去|先行离开|先走|没跟|没有跟着|不在场|不在身边")
+_PAIR_WORD = re.compile(r"两人|二人|俩人|两个人|他们|她们|双方|彼此")
 
 
 def _explicit_split(text: str) -> bool:
@@ -1110,6 +1161,16 @@ def _explicit_split(text: str) -> bool:
 def _lead_pair(overview: str) -> tuple[str, str]:
     """出现最多的是女主，动手最多的另一个人是男主。"""
     names = _story_names(overview)
+    if len(names) < 2:
+        text = overview or ""
+        frequent = {
+            text[i:i + 3] for i in range(len(text) - 2)
+            if re.fullmatch(r"[\u4e00-\u9fff]{3}", text[i:i + 3]) and text[i:i + 3] not in _NAME_STOP
+        }
+        names += sorted(
+            (token for token in frequent if text.count(token) >= 2 and token not in names),
+            key=lambda token: -text.count(token),
+        )[:2 - len(names)]
     if len(names) < 2:
         raise RuntimeError("正则没有从概述里找到两个人名")
     female = max(names, key=lambda name: (overview.count(name), _name_actions(overview, name)))
@@ -1128,6 +1189,9 @@ def extract_copresent_claims(overview: str) -> list[dict[str, Any]]:
     claims = []
     for position, sentence in enumerate(sentences, start=1):
         has_both = male in sentence and female in sentence
+        if not has_both and _PAIR_WORD.search(sentence):
+            nearby = (sentences[position - 2] if position > 1 else "") + sentence
+            has_both = male in nearby and female in nearby
         split = _explicit_split(sentence)
         if has_both and not split:
             together = True
@@ -1267,6 +1331,7 @@ def score_hits(
     intents: str,
     cache_path: Path | None = None,
     temperature: float = 0.2,
+    frame: str = "",
 ) -> list[dict[str, Any]]:
     """先按检索到的相似素材改写进当前故事，再把适合与否交给核验。"""
     extract_source_mechanisms(hits, model=model, cache_path=cache_path)
@@ -1277,6 +1342,7 @@ def score_hits(
             SCORE_PROMPT_PATH,
             OVERVIEW=_plain(overview),
             INTENTS=intents,
+            FRAME=frame or "（本剧没有误会设定，忽略第 8 条）",
             SENTENCES=_numbered_sentences(overview),
             CANDIDATES=_candidate_block(batch),
         )
@@ -1285,11 +1351,35 @@ def score_hits(
             expected={hit["候选"] for hit in batch},
         )
         _apply_scores(batch, raw)
-    _enforce_later_appearance(hits, overview)
-    _repair_repeats(overview, hits, model=model)
-    _enforce_later_appearance(hits, overview)
+    # 修复重复动作时也会把模型给的一基句号转换成核验和选入使用的下标。
+    _repair_repeats(overview, usable, model=model)
+    last_anchor = len(_overview_sentences(overview)) - 1
+    for hit in usable:
+        if not _rewrite_eligible(hit):
+            continue
+        anchor = hit["铺垫句"]
+        if anchor < 0:
+            _reject(hit, "插入位置不在当前概述内")
+        elif anchor == last_anchor and _place_mode(hit.get("落点")) == "后面":
+            _reject(hit, "接在结尾那句后面，会改掉原稿停住的地方")
+    # 对修复后的文本做硬检查，避免后续模型打分覆盖拒绝结果。
+    _enforce_later_appearance(usable, overview)
+    if frame:
+        _enforce_spoken_gap(usable)
     _check_logic(overview, hits, model=model, intents=intents)
     return hits
+
+
+def _enforce_spoken_gap(hits: list[dict[str, Any]]) -> None:
+    """调性卡写了误会时，误会不能用旁白交代谁怎么想；借台词误会的改写还要写出双方的台词。"""
+    for hit in hits:
+        if not hit.get("改写"):
+            continue
+        text = hit["改写"]
+        if _is_gap_row(hit) and text.count("「") + text.count("“") < 2:
+            _reject(hit, "信息差：没有写出双方的台词")
+        elif _GAP_NARRATION.search(re.sub(r"「[^」]*」|“[^”]*”", "", text)):
+            _reject(hit, "信息差：用旁白交代了误会")
 
 
 def _check_logic(overview: str, hits: list[dict[str, Any]], *, model: str, intents: str) -> None:
@@ -1606,6 +1696,9 @@ def run_world_reversal(
     if not source_path.is_file():
         raise FileNotFoundError(f"缺少 world_bible：{source_path}")
 
+    from modules.m02_world_bible import load_synopsis
+
+    set_prompt_context(ORIGINAL_SYNOPSIS=load_synopsis(workspace))
     source_text = source_path.read_text(encoding="utf-8")
     overview = overview_body(source_text)
     if not overview:
@@ -1617,6 +1710,8 @@ def run_world_reversal(
     hits: list[dict[str, Any]] = []
     selected: list[dict[str, Any]] = []
     intents = "（未插入事件）"
+    tone_path = workspace / "tone_card.md"
+    frame = misunderstanding_frame(tone_path.read_text(encoding="utf-8") if tone_path.is_file() else "")
     if max_insertions:
         backgrounds = extract_copresent_claims(overview)
         retrieval = [item for item in backgrounds if item.get("query")]
@@ -1624,14 +1719,15 @@ def run_world_reversal(
             overview, library_path=library_path, index_path=index_path, backgrounds=retrieval,
             per_situation=SIMILAR_PER_CLAIM, random_per_situation=RANDOM_PER_CLAIM,
             unique=False, backend=retrieval_backend,
+            gap_query=_gap_query(frame) if frame else "", gap_per_situation=GAP_PER_CLAIM,
         )
         if hits:
             intents = extract_intents(overview, model=model)
             score_hits(
                 overview, hits, model=model, intents=intents, temperature=temperature,
-                cache_path=workspace / SOURCE_CACHE_FILENAME,
+                cache_path=workspace / SOURCE_CACHE_FILENAME, frame=frame,
             )
-            selected = select_hits(hits, k=max_insertions, backgrounds=backgrounds)
+            selected = select_hits(hits, backgrounds=backgrounds, k=max_insertions)
             selected = check_selected(
                 overview, hits, selected, model=model, intents=intents,
                 backgrounds=backgrounds, k=max_insertions,

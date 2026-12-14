@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -113,6 +114,10 @@ AUDIT_INSTRUCTION: dict[tuple[str, str], str] = {
         "state_changes（有效状态变化及类型）、prep_only（是否准备独占集 true/false）、"
         "merged_enough（素材是否够密 true/false）、verdict（pass/fail）。"
     ),
+    ("pacing", STAGE_DIVISION + "_pacing"): (
+        "episode_audits 必须逐集填写：atomic_beats（原子节拍数估计）、"
+        "state_changes（有效状态变化及类型，铺垫集可写「施压」）、verdict（pass/fail）。"
+    ),
     ("pacing", STAGE_EPISODE): (
         "episode_audits 必须逐集填写：body_chars（正文汉字约数）、"
         "sentences（句数）、micro_turns（微转折数）、"
@@ -141,6 +146,10 @@ AUDIT_EXAMPLE: dict[tuple[str, str], str] = {
         '"episode_audits": {"1": {"atomic_beats": 5, '
         '"state_changes": "资源+认知", "prep_only": false, '
         '"merged_enough": true, "verdict": "pass"}},'
+    ),
+    ("pacing", STAGE_DIVISION + "_pacing"): (
+        '"episode_audits": {"1": {"atomic_beats": 5, '
+        '"state_changes": "施压+认知", "verdict": "pass"}},'
     ),
     ("pacing", STAGE_EPISODE): (
         '"episode_audits": {"1": {"body_chars": 185, "sentences": 5, '
@@ -290,18 +299,25 @@ def evaluate_dimension(
         if skill_content.strip()
         else ""
     )
+    pacing = stage == STAGE_DIVISION and os.environ.get("DIVISION_PACING") == "1"
+    suffix = "_pacing" if pacing else ""
+    audit_key = (spec.key, stage + suffix)
     prompt = render_prompt(
         DIMENSION_JUDGE_PROMPT,
         SELF_SPEC_TITLE=spec.title,
         STEP_NAME=STAGE_STEP_NAMES[stage],
-        STAGE_NOTE=load_prompt(f"{DIMENSION_PROMPT_DIR}/stage_{stage}.md").strip(),
+        STAGE_NOTE=render_prompt(f"{DIMENSION_PROMPT_DIR}/stage_{stage}{suffix}.md").strip(),
         SELF_SPEC_CRITERIA=load_prompt(f"{DIMENSION_PROMPT_DIR}/{spec.key}.md").strip(),
         READING_METHOD=READING_METHOD[stage],
-        AUDIT_INSTRUCTION=AUDIT_INSTRUCTION.get((spec.key, stage), _DEFAULT_AUDIT_INSTRUCTION),
-        REVISION_RULES=load_prompt(f"{DIMENSION_PROMPT_DIR}/revision_{stage}.md").strip(),
+        AUDIT_INSTRUCTION=AUDIT_INSTRUCTION.get(
+            audit_key, AUDIT_INSTRUCTION.get((spec.key, stage), _DEFAULT_AUDIT_INSTRUCTION)
+        ),
+        REVISION_RULES=load_prompt(f"{DIMENSION_PROMPT_DIR}/revision_{stage}{suffix}.md").strip(),
         SKILL_BLOCK=skill_block,
         OUTPUT=output.strip() or "（无产出）",
-        AUDIT_EXAMPLE=AUDIT_EXAMPLE.get((spec.key, stage), _DEFAULT_AUDIT_EXAMPLE),
+        AUDIT_EXAMPLE=AUDIT_EXAMPLE.get(
+            audit_key, AUDIT_EXAMPLE.get((spec.key, stage), _DEFAULT_AUDIT_EXAMPLE)
+        ),
     )
     prompt = scope_text(prompt, episode_count)
     data = _parse_json(call_llm(prompt, model, temperature, tag=spec.title))

@@ -10,12 +10,14 @@ import uuid
 from pathlib import Path
 
 from modules.m01_plan import (
+    DEFAULT_OUTLINE_MODEL,
     DEFAULT_STORY_PLAN_JUDGE_MODEL,
     Plan,
     PlanStep,
     StepStatus,
     build_drama_plan,
 )
+from modules.m02a_tone_card import load_tone_card, run_tone_card
 from modules.m02_world_bible import run_world_bible
 from modules.m02b_world_reversal import run_world_reversal
 from modules.m03_character_bible import run_character_bible
@@ -28,12 +30,12 @@ from modules.m06c_boundary import run_boundary
 from modules.m07_division import run_division
 from modules.m08_episode import run_episodes
 from modules.m09_episode_polish import FLUENT_FILENAME, run_episode_polish
+from prompt_loader import configure_backstory
 
 ROOT_DIR = Path(__file__).resolve().parent
 DEFAULT_PLAN_STORE = ROOT_DIR / "plan_store"
 DEFAULT_WORKSPACE = ROOT_DIR / "agent_workspace"
 DEFAULT_WORKSPACE_NOEMO = ROOT_DIR / "agent_workspace_noemo"
-DEFAULT_WORKSPACE_NOREV = ROOT_DIR / "agent_workspace_norev"
 
 
 def _new_plan_id() -> str:
@@ -78,6 +80,38 @@ def _find_step(plan: Plan, step_type: str) -> PlanStep | None:
         if step.step_type == step_type:
             return step
     return None
+
+
+def run_module2a_tone_card(
+    plan: Plan,
+    *,
+    workspace_dir: Path,
+    plan_store_dir: Path,
+) -> Path:
+    """执行 tone_card：定出调性卡并设为后续所有 prompt 的 TONE_CARD。"""
+    step = _find_step(plan, "tone_card")
+    if step is None:
+        raise RuntimeError("计划中缺少 step_type=tone_card 的步骤")
+
+    step.status = StepStatus.IN_PROGRESS.value
+    save_plan(plan, plan_store_dir)
+
+    try:
+        out_path = run_tone_card(plan.input_content, workspace_dir, model=step.model)
+    except Exception as exc:
+        step.status = StepStatus.FAILED.value
+        step.judge_feedback = str(exc)
+        save_plan(plan, plan_store_dir)
+        raise
+
+    step.status = StepStatus.COMPLETED.value
+    step.result = str(out_path)
+    plan.current_step_index = max(plan.current_step_index, step.id)
+    save_plan(plan, plan_store_dir)
+    return out_path
+
+
+# ================================== 上面是模块2a ==================================
 
 
 def run_module2_world_bible(
@@ -147,6 +181,17 @@ def run_module2b_world_reversal(
     plan.current_step_index = max(plan.current_step_index, step.id)
     save_plan(plan, plan_store_dir)
     return out_path
+
+
+def skip_module2b_world_reversal(plan: Plan, *, plan_store_dir: Path) -> None:
+    """默认关闭模块2b：将 world_reversal 步标记为 skipped。"""
+    step = _find_step(plan, "world_reversal")
+    if step is None:
+        return
+    step.status = StepStatus.SKIPPED.value
+    step.judge_feedback = "disabled by default (use --world-reversal to enable)"
+    plan.current_step_index = max(plan.current_step_index, step.id)
+    save_plan(plan, plan_store_dir)
 
 
 # ================================== 上面是模块2 ==================================
@@ -233,7 +278,7 @@ def skip_module5_retrieve_emotion(plan: Plan, *, plan_store_dir: Path) -> None:
     if step is None:
         return
     step.status = StepStatus.SKIPPED.value
-    step.judge_feedback = "ablation: --no-emotion"
+    step.judge_feedback = "disabled by default (use --emotion to enable)"
     save_plan(plan, plan_store_dir)
 
 
@@ -243,6 +288,7 @@ def run_module4_story_plan(
     workspace_dir: Path,
     plan_store_dir: Path,
     use_emotion: bool = True,
+    use_claims: bool = False,
 ) -> Path:
     """执行计划中的 story_planning 步，写入 story_plan.md 并回写 plan。"""
     step = _find_step(plan, "story_planning")
@@ -262,6 +308,7 @@ def run_module4_story_plan(
             model=step.model,
             judge_model=DEFAULT_STORY_PLAN_JUDGE_MODEL,
             use_emotion=use_emotion,
+            use_claims=use_claims,
             episode_start=episode_start,
             episode_end=episode_end,
         )
@@ -294,7 +341,8 @@ def run_module6_outline(
     workspace_dir: Path,
     plan_store_dir: Path,
     use_emotion: bool = True,
-    use_reversal: bool = True,
+    use_reversal: bool = False,
+    use_claims: bool = False,
 ) -> Path:
     """执行计划中的 outline_batch 步，写入 outline_E1-E10.md 并回写 plan。"""
     step = _find_step(plan, "outline_batch")
@@ -310,6 +358,7 @@ def run_module6_outline(
             model=step.model,
             use_emotion=use_emotion,
             use_reversal=use_reversal,
+            use_claims=use_claims,
             episode_count=int(plan.episode_count),
         )
     except Exception as exc:
@@ -417,7 +466,7 @@ def skip_module6b_backstory(plan: Plan, *, plan_store_dir: Path) -> None:
     if step is None:
         return
     step.status = StepStatus.SKIPPED.value
-    step.judge_feedback = "ablation: --no-backstory"
+    step.judge_feedback = "disabled by default (use --backstory to enable)"
     save_plan(plan, plan_store_dir)
 
 
@@ -560,7 +609,7 @@ def run_module9_episode_polish(
 # ================================== 上面是模块9 ==================================
 
 
-def run_outline_from_candidates(workspace_dir: Path, k: int) -> None:
+def run_outline_from_candidates(workspace_dir: Path, k: int, *, use_claims: bool = False) -> None:
     """用已写好的 10 条或 20 条反转候选，只重跑 outline。"""
     src = f"retrieval_reversal_{k}.md"
     out = f"outline_E1-E10_k{k}.md"
@@ -572,6 +621,7 @@ def run_outline_from_candidates(workspace_dir: Path, k: int) -> None:
         workspace_dir,
         use_emotion=True,
         use_reversal=True,
+        use_claims=use_claims,
         reversal_filename=src,
         output_filename=out,
         judge_meta_filename=meta,
@@ -579,13 +629,14 @@ def run_outline_from_candidates(workspace_dir: Path, k: int) -> None:
     print(f"[候选{k}] outline -> {path}")
 
 
-def run_reversal_ablation(workspace_dir: Path) -> None:
+def run_reversal_ablation(workspace_dir: Path, *, use_claims: bool = False) -> None:
     """同一份 story_plan 上各跑一遍有反转、无反转的 outline，不重跑前面的模块。"""
     print(f"[消融] 工作区 {workspace_dir}")
     rev_path = run_outline(
         workspace_dir,
         use_emotion=True,
         use_reversal=True,
+        use_claims=use_claims,
         output_filename="outline_E1-E10_rev.md",
         judge_meta_filename="outline_rev_judge.json",
     )
@@ -594,6 +645,7 @@ def run_reversal_ablation(workspace_dir: Path) -> None:
         workspace_dir,
         use_emotion=True,
         use_reversal=False,
+        use_claims=use_claims,
         output_filename="outline_E1-E10_norev.md",
         judge_meta_filename="outline_norev_judge.json",
     )
@@ -628,8 +680,7 @@ def main() -> None:
         default="",
         help=(
             "中间产物目录（world_bible.md 等）；默认 agent_workspace，"
-            "--no-emotion 时默认 agent_workspace_noemo，"
-            "--no-reversal 时默认 agent_workspace_norev"
+            "未加 --emotion 时默认 agent_workspace_noemo"
         ),
     )
     parser.add_argument(
@@ -639,14 +690,24 @@ def main() -> None:
         help="最终稿文件路径。跑完后把 episodes 复制到这里，父目录不存在会创建。",
     )
     parser.add_argument(
-        "--no-emotion",
+        "--emotion",
         action="store_true",
-        help="消融：跳过模块5感情库抽取，模块4/6 不输入 retrieval_emotion 并使用 *_noemo prompt",
+        help="开启模块5：检索感情关系库，故事主线和大纲使用含感情素材的提示词（默认关闭）",
     )
     parser.add_argument(
-        "--no-reversal",
+        "--claims",
         action="store_true",
-        help="消融：跳过反转检索，outline 不读 retrieval_reversal，改用去掉反转用法的 prompt",
+        help="开启原子主张：从梗概和故事主线抽取主张，并在主线与大纲里核对、补写（默认关闭）",
+    )
+    parser.add_argument(
+        "--world-reversal",
+        action="store_true",
+        help="开启模块2b：从反转库检索事件融入 world_bible_enriched（默认关闭）",
+    )
+    parser.add_argument(
+        "--reversal",
+        action="store_true",
+        help="开启模块5b：检索反转库并在 outline 中使用 retrieval_reversal（默认关闭）",
     )
     parser.add_argument(
         "--outline-k",
@@ -664,9 +725,9 @@ def main() -> None:
         ),
     )
     parser.add_argument(
-        "--no-backstory",
+        "--backstory",
         action="store_true",
-        help="跳过模块6b：outline 之后不检查前情、不插闪回",
+        help="开启闪回：模块6b，以及故事计划、大纲、分集、正文和润色里的闪回写法（默认关闭，关闭后这些环节都不写闪回）",
     )
     parser.add_argument(
         "--backstory-only",
@@ -674,11 +735,14 @@ def main() -> None:
         help="只在已有 workspace 的 outline 上跑一遍前情闪回检查后退出（需要 --workspace）",
     )
     args = parser.parse_args()
-    use_emotion = not args.no_emotion
-    use_reversal = not args.no_reversal
+    configure_backstory(args.backstory or args.backstory_only)
+    use_emotion = args.emotion
+    use_claims = args.claims
+    use_reversal = args.reversal
 
     if args.backstory_only:
         workspace_dir = Path(args.workspace) if args.workspace else DEFAULT_WORKSPACE
+        load_tone_card(workspace_dir)
         worldview = Path(args.input_file).read_text(encoding="utf-8") if args.input_file else ""
         start, end = parse_episode_range(worldview) if worldview else (1, 10)
         path = run_backstory(workspace_dir, worldview=worldview, episode_count=end - start + 1)
@@ -687,10 +751,11 @@ def main() -> None:
 
     if args.outline_k or args.ablation_reversal:
         workspace_dir = Path(args.workspace) if args.workspace else DEFAULT_WORKSPACE
+        load_tone_card(workspace_dir)
         if args.outline_k:
-            run_outline_from_candidates(workspace_dir, args.outline_k)
+            run_outline_from_candidates(workspace_dir, args.outline_k, use_claims=use_claims)
         if args.ablation_reversal:
-            run_reversal_ablation(workspace_dir)
+            run_reversal_ablation(workspace_dir, use_claims=use_claims)
         return
 
     if not args.input_file:
@@ -703,8 +768,6 @@ def main() -> None:
         workspace_dir = Path(args.workspace)
     elif not use_emotion:
         workspace_dir = DEFAULT_WORKSPACE_NOEMO
-    elif not use_reversal:
-        workspace_dir = DEFAULT_WORKSPACE_NOREV
     else:
         workspace_dir = DEFAULT_WORKSPACE
 
@@ -716,6 +779,13 @@ def main() -> None:
     )
 
     print(f"[模块1] plan -> {plan_path}")
+    tone_path = run_module2a_tone_card(
+        plan,
+        workspace_dir=workspace_dir,
+        plan_store_dir=plan_store_dir,
+    )
+    print(f"[模块2a] tone_card -> {tone_path}")
+
     world_path = run_module2_world_bible(
         plan,
         workspace_dir=workspace_dir,
@@ -723,12 +793,16 @@ def main() -> None:
     )
     print(f"[模块2] world_bible -> {world_path}")
 
-    enriched_path = run_module2b_world_reversal(
-        plan,
-        workspace_dir=workspace_dir,
-        plan_store_dir=plan_store_dir,
-    )
-    print(f"[模块2b] world_bible_enriched -> {enriched_path}")
+    if args.world_reversal:
+        enriched_path = run_module2b_world_reversal(
+            plan,
+            workspace_dir=workspace_dir,
+            plan_store_dir=plan_store_dir,
+        )
+        print(f"[模块2b] world_bible_enriched -> {enriched_path}")
+    else:
+        skip_module2b_world_reversal(plan, plan_store_dir=plan_store_dir)
+        print("[模块2b] 已跳过（加 --world-reversal 开启）")
 
     character_path = run_module3_character_bible(
         plan,
@@ -747,13 +821,14 @@ def main() -> None:
         print(f"[模块5] retrieval_emotion -> {emotion_path}")
     else:
         skip_module5_retrieve_emotion(plan, plan_store_dir=plan_store_dir)
-        print("[模块5] 已跳过（--no-emotion 消融）")
+        print("[模块5] 已跳过（加 --emotion 开启）")
 
     story_path = run_module4_story_plan(
         plan,
         workspace_dir=workspace_dir,
         plan_store_dir=plan_store_dir,
         use_emotion=use_emotion,
+        use_claims=use_claims,
     )
     print(f"[模块4] story_plan -> {story_path}")
 
@@ -761,7 +836,7 @@ def main() -> None:
         reversal_path = run_retrieve_reversal(workspace_dir)
         print(f"[模块5b] retrieval_reversal -> {reversal_path}")
     else:
-        print("[模块5b] 已跳过（--no-reversal 消融）")
+        print("[模块5b] 已跳过（加 --reversal 开启）")
 
     outline_path = run_module6_outline(
         plan,
@@ -769,6 +844,7 @@ def main() -> None:
         plan_store_dir=plan_store_dir,
         use_emotion=use_emotion,
         use_reversal=use_reversal,
+        use_claims=use_claims,
     )
     print(f"[模块6] outline -> {outline_path}")
 
@@ -779,9 +855,9 @@ def main() -> None:
     )
     print(f"[模块6c] outline（已裁越界） -> {boundary_path}")
 
-    if args.no_backstory:
+    if not args.backstory:
         skip_module6b_backstory(plan, plan_store_dir=plan_store_dir)
-        print("[模块6b] 已跳过（--no-backstory）")
+        print("[模块6b] 已跳过（加 --backstory 开启）")
     else:
         backstory_path = run_module6b_backstory(
             plan,
@@ -822,7 +898,7 @@ if __name__ == "__main__":
 
 #cd /data/flux/zhangruizhi/agent_new && python agent.py --input-file 世界观.txt
 
-# cd /data/flux/zhangruizhi/agent_new && python agent.py --input-file 世界观.txt --no-emotion
+# cd /data/flux/zhangruizhi/agent_new && python agent.py --input-file 世界观.txt --emotion --claims --backstory
 
 # cd /data/flux/zhangruizhi/agent_new
 # python agent.py --ablation-reversal --workspace /data/flux/zhangruizhi/agent_new/agent_workspace

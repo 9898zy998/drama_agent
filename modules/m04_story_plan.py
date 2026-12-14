@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from modules.m01_plan import DEFAULT_STORY_PLAN_JUDGE_MODEL, DEFAULT_STORY_PLAN_MODEL
+from modules.m02a_tone_card import load_tone_card
 from modules.m02b_world_reversal import load_world_bible, overview_body
 from prompt_loader import render_prompt
 
@@ -60,6 +61,58 @@ def format_episode_range(start: int, end: int) -> str:
     )
 
 
+_TYPE_LINE = re.compile(r"(?m)^-\s*类型：\s*(.+?)\s*$")
+_SEPARATE_GENRES = (
+    ("身份隐藏", ("马甲", "身份隐藏", "隐藏身份", "假身份", "假千金")),
+    ("悬疑权谋", ("悬疑", "权谋", "权斗")),
+    ("复仇逆袭", ("复仇", "逆袭")),
+)
+_GENRE_POLICY = {
+    "复仇逆袭": (
+        "本批主类型是复仇、逆袭。允许双方连续几集不同场，各自推进冲突。"
+        "每一集必须改变双方的博弈局势，不要求男女主同场。"
+        "主角可以与同伴布局，对手可以与同伙加码；不能只靠隔空观察、赶路或重复嘲讽凑集。"
+    ),
+    "身份隐藏": (
+        "本批主类型是马甲、身份隐藏。优先维护身份信息差，按表面身份行动，"
+        "揭露前不得由旁人、巧遇或道具提前掉马。"
+        "每一集必须改变双方的博弈局势，不要求男女主同场。"
+    ),
+    "悬疑权谋": (
+        "本批主类型是悬疑、权谋。优先维护人物认知和调查进度，区分猜测与证实。"
+        "每一集必须改变双方的博弈局势：线索、筹码、选择或阵营要有实质变化，不要求男女主同场。"
+    ),
+}
+
+
+def story_genre(tone_card: str) -> str:
+    """按调性卡主类型决定是否取消每集强制同场。甜宠、恋爱及其他类型返回空串。"""
+    match = _TYPE_LINE.search(tone_card or "")
+    if not match:
+        return ""
+    primary = re.split(r"\s*[+＋]\s*|次类型|（次）|\(次\)", match.group(1), maxsplit=1)[0]
+    primary = re.sub(r"[（(]主[）)]", "", primary)
+    for genre, keys in _SEPARATE_GENRES:
+        if any(key in primary for key in keys):
+            return genre
+    return ""
+
+
+def _genre_rules(genre: str, *, judge: bool) -> str:
+    policy = _GENRE_POLICY.get(genre, "")
+    if not policy:
+        return ""
+    text = f"\n\n## 本批题材\n{policy}\n"
+    if judge:
+        text += (
+            "评审增加一项，claim 必须含「局势变化」，不可并进其他命题："
+            "逐集写出这一集改变了双方的什么筹码、线索、选择、关系或调查进度。"
+            "没有实质变化，或整集只有赶路、隔空观察、重复嘲讽，判为缺少关键条件，blocking=true。"
+            "男女主这一集没有同场，不能据此阻断。\n"
+        )
+    return text
+
+
 def build_story_plan_worker_prompt(
     *,
     world_bible: str,
@@ -69,9 +122,11 @@ def build_story_plan_worker_prompt(
     feedback: str = "",
     use_emotion: bool = True,
     episode_range: str = "",
+    genre: str = "",
 ) -> str:
     return render_prompt(
         WORKER_PROMPT if use_emotion else WORKER_PROMPT_NOEMO,
+        omit_sections=("copresence",) if genre in _GENRE_POLICY else (),
         WORLD_BIBLE=world_bible.strip() or "（无 world_bible）",
         CHARACTER_BIBLE=character_bible.strip() or "（无 character_bible）",
         RETRIEVAL_EMOTION=retrieval_emotion.strip() or "（无 retrieval_emotion）",
@@ -79,17 +134,18 @@ def build_story_plan_worker_prompt(
         FEEDBACK=feedback.strip() or "（无）",
         EPISODE_RANGE=episode_range.strip()
         or format_episode_range(DEFAULT_EPISODE_START, DEFAULT_EPISODE_END),
-    )
+    ) + _genre_rules(genre, judge=False)
 
 
 def build_story_plan_judge_prompt(
-    *, source: str, output: str, use_emotion: bool = True
+    *, source: str, output: str, use_emotion: bool = True, genre: str = "",
 ) -> str:
     return render_prompt(
         JUDGE_PROMPT if use_emotion else JUDGE_PROMPT_NOEMO,
+        omit_sections=("copresence",) if genre in _GENRE_POLICY else (),
         SOURCE=source.strip() or "（无源材料）",
         OUTPUT=output.strip() or "（无产出）",
-    )
+    ) + _genre_rules(genre, judge=True)
 
 
 def _call_llm(prompt: str, model: str, temperature: float) -> str:
@@ -113,7 +169,7 @@ def _normalize_markdown(body: str, title: str = "story_plan") -> str:
     return text
 
 
-def _parse_judge_verdict(text: str) -> dict[str, Any]:
+def _parse_judge_verdict(text: str, *, separate: bool = False) -> dict[str, Any]:
     from utils import extract_json_from_advice_file
 
     try:
@@ -138,13 +194,30 @@ def _parse_judge_verdict(text: str) -> dict[str, Any]:
 
     blocking = False
     boundary_checked = False
+    required = {"场景跨集": False, "亲密越级": False, "集尾": False, "动作重复": False}
+    if separate:
+        required["局势变化"] = False
     for item in checks:
         if not isinstance(item, dict):
             continue
         if item.get("blocking"):
             blocking = True
-        if "结局边界" in str(item.get("claim", "")):
+        claim = str(item.get("claim", ""))
+        if "结局边界" in claim:
             boundary_checked = True
+        for key in required:
+            if key in claim:
+                required[key] = True
+    missing = [key for key, seen in required.items() if not seen]
+    if missing:
+        blocking = True
+        note = (
+            f"缺少「{'」「'.join(missing)}」检查：逐集写出场景，同一场景最多 3 集；亲密动作不超过梗概写到的最亲密那一步；"
+            "逐集判断「结果」是不是有新的东西进来；同一个动作不在两集里重复。"
+        )
+        if "局势变化" in missing:
+            note += "逐集写出这一集改变了双方的什么筹码、线索、选择、关系或调查进度；男女主不同场不能单独作为阻断理由。"
+        feedback = f"{note}\n{feedback}".strip() if feedback else note
     if not boundary_checked:
         blocking = True
         score = min(score, 40)
@@ -158,12 +231,15 @@ def _parse_judge_verdict(text: str) -> dict[str, Any]:
         score = min(score, 60)
     done = bool(data.get("done")) and score > JUDGE_PASS_SCORE and not blocking
 
-    return {
+    verdict = {
         "checks": checks,
         "done": done,
         "score": score,
         "feedback": feedback,
     }
+    if separate:
+        verdict["missing_checks"] = ["局势变化"] if "局势变化" in missing else []
+    return verdict
 
 
 def _episode_plan(story_plan: str) -> str:
@@ -229,6 +305,11 @@ def format_world_claims(claims: list[dict[str, Any]]) -> str:
     return "\n".join(lines).strip() + "\n"
 
 
+def claim_is_covered(mentioned: object, quote_ok: bool, contradiction: object) -> bool:
+    """事件写上、依据是原文，且行动和主张不打架，才算这条主张已经对齐。"""
+    return mentioned is True and quote_ok and contradiction is not True
+
+
 def _append_world_claims(prompt: str, claims: list[dict[str, Any]]) -> str:
     if not claims:
         return prompt
@@ -239,9 +320,12 @@ def _append_world_claims(prompt: str, claims: list[dict[str, Any]]) -> str:
     return (
         prompt
         + "\n\n## 必须写进逐集计划的原子主张\n"
-        + "下面每条都来自详细梗概。每一条都要写进某一集的起因、行动、回应或结果："
-        + "事情本身，以及这里写的人物状态。不能只写在进入状态、主线或文末总结里。"
-        + "不能改状态，不能省掉。\n"
+        + "下面每条都来自详细梗概。按时间并进某一集已有的起因、行动、回应或结果，"
+        + "不能只写在进入状态、主线或文末总结里。"
+        + "时间上连着、仍是同一场戏的几条，写进同一集的同一次行动，不按条数拆成连续多集，也不另开一集。"
+        + "同一件事已经写过就不要再写一遍。"
+        + "人物状态并进这件事所在的那一句：行动必须是当时做得到的，用到的信息必须在这一集或更早已经出现来源。"
+        + "状态和行动对不上时，改这一集里接不上的句子，不要为了状态再加一场戏。只复述情绪、不推进这件事的句子不要加。\n"
         + lines
         + "\n"
     )
@@ -286,14 +370,12 @@ def check_world_claim_coverage(
     for claim in claims:
         item = by_id.get(int(claim["id"]), {})
         event_quote = str(item.get("事件依据") or "").strip()
-        state_quote = str(item.get("状态依据") or "").strip()
-        covered = (
-            item.get("提到") is True
-            and _quote_in_text(episode_plan, event_quote, 8)
-            and _quote_in_text(episode_plan, state_quote, 4)
-        )
-        if covered:
-            hits.append({**claim, "事件依据": event_quote, "状态依据": state_quote})
+        if claim_is_covered(
+            item.get("提到"),
+            _quote_in_text(episode_plan, event_quote, 8),
+            item.get("矛盾"),
+        ):
+            hits.append({**claim, "事件依据": event_quote})
         else:
             missing.append(claim)
     return {"missing": missing, "hits": hits}
@@ -305,6 +387,7 @@ def _repair_missing_world_claims(
     *,
     model: str,
     temperature: float,
+    rules: str = "",
 ) -> str:
     if not missing:
         return story_plan
@@ -313,7 +396,7 @@ def _repair_missing_world_claims(
         for claim in missing
     )
     raw = _call_llm(
-        render_prompt(CLAIM_REPAIR_PROMPT, STORY_PLAN=story_plan.strip(), MISSING=listed),
+        render_prompt(CLAIM_REPAIR_PROMPT, STORY_PLAN=story_plan.strip(), MISSING=listed) + rules,
         model=model,
         temperature=temperature,
     )
@@ -328,23 +411,42 @@ def judge_story_plan(
     temperature: float = 0.0,
     use_emotion: bool = True,
     claims: list[dict[str, Any]] | None = None,
+    genre: str = "",
 ) -> dict[str, Any]:
     prompt = build_story_plan_judge_prompt(
-        source=source, output=output, use_emotion=use_emotion
+        source=source, output=output, use_emotion=use_emotion, genre=genre,
     )
     raw = _call_llm(prompt, model=model, temperature=temperature)
-    verdict = _parse_judge_verdict(raw)
+    verdict = _parse_judge_verdict(raw, separate=bool(genre))
+    if verdict.get("missing_checks"):
+        # 漏检是评审输出的问题，不要直接要求 Worker 重写剧情。保留原有阻断项。
+        missing = "、".join(verdict["missing_checks"])
+        retry = _call_llm(
+            prompt + f"\n上次缺少独立核验：{missing}。对同一份正文重新完整评审，每项单列。",
+            model=model, temperature=temperature,
+        )
+        reviewed = _parse_judge_verdict(retry, separate=True)
+        if not reviewed["missing_checks"]:
+            blockers = [c for c in verdict["checks"] if isinstance(c, dict) and c.get("blocking")]
+            if blockers:
+                reviewed["checks"].extend(blockers)
+                reviewed["done"] = False
+                reviewed["score"] = min(reviewed["score"], 60)
+                reviewed["feedback"] += "\n首次评审阻断：" + json.dumps(blockers, ensure_ascii=False)
+            verdict = reviewed
     coverage = check_world_claim_coverage(
         story_plan=output,
         claims=claims or [],
         model=model,
         temperature=temperature,
     )
-    verdict["missing_claims"] = coverage["missing"]
-    verdict["claim_hits"] = len(coverage["hits"])
-    if coverage["missing"]:
-        verdict["done"] = False
-        verdict["feedback"] = (verdict["feedback"] + _missing_claims_feedback(coverage["missing"])).strip()
+    return attach_claim_coverage(verdict, coverage)
+
+
+def attach_claim_coverage(verdict: dict[str, Any], coverage: dict[str, Any]) -> dict[str, Any]:
+    """记录主张覆盖。缺主张不改评审是否通过，也不写进打回反馈。"""
+    verdict["missing_claims"] = list(coverage.get("missing") or [])
+    verdict["claim_hits"] = len(coverage.get("hits") or [])
     return verdict
 
 
@@ -354,7 +456,10 @@ MISSING_CLAIMS_HEADER = "逐集计划未写上的原子主张。"
 def _missing_claims_feedback(missing: list[dict[str, Any]]) -> str:
     listed = "\n".join(f"- 人物状态：{item['人物状态']}。事件：{item['事件']}" for item in missing)
     return (
-        f"\n\n{MISSING_CLAIMS_HEADER}补进时间对得上的那一集，事件和人物状态都要写上，不要改状态，不要新编事件：\n"
+        f"\n\n{MISSING_CLAIMS_HEADER}并进时间对得上的那一集已有的行动或结果。"
+        "已经写过的不要再写一遍。和这一集的行动对不上时，只改这一集里接不上的句子："
+        "人要做得到，信息要有来源，同一件事只发生一次。"
+        "不另开一集，不把同一场戏拆进更多集，不新编主张之外的事件：\n"
         + listed
     )
 
@@ -367,16 +472,21 @@ def run_story_plan(
     temperature: float = 0.2,
     max_retries: int = DEFAULT_MAX_JUDGE_RETRIES,
     use_emotion: bool = True,
+    use_claims: bool = False,
     episode_start: int = DEFAULT_EPISODE_START,
     episode_end: int = DEFAULT_EPISODE_END,
 ) -> Path:
-    """读详细梗概的原子主张，再生成主线，并在 Judge 里逐条核对是否写上。
+    """生成主线，并按开关决定是否读感情库、是否抽取和核对原子主张。
 
-    use_emotion=False 为消融：不读 retrieval_emotion，改用 *_noemo prompt。
+    use_emotion=False 不读 retrieval_emotion，改用 *_noemo prompt。
+    use_claims=False 不抽原子主张，也不做主张核对和补写。
     episode_start/episode_end 指定本段集数范围，写进 worker 与 judge 的输入。
+    调性卡主类型为复仇逆袭、身份隐藏或悬疑权谋时，取消每集强制同场。
     """
     episode_range = format_episode_range(int(episode_start), int(episode_end))
     workspace = Path(workspace_dir)
+    genre = story_genre(load_tone_card(workspace))
+    rules = _genre_rules(genre, judge=False)
     workspace.mkdir(parents=True, exist_ok=True)
     character_bible_path = workspace / CHARACTER_BIBLE_FILENAME
     emotion_path = workspace / RETRIEVAL_EMOTION_FILENAME
@@ -401,15 +511,17 @@ def run_story_plan(
         source += f"\n\n## retrieval_emotion\n\n{retrieval_emotion.strip() or '（无）'}"
 
     judge_model_name = (judge_model or model or DEFAULT_STORY_PLAN_MODEL).strip()
-    claims = extract_world_claims(world_bible, model=model)
-    if overview_body(world_bible) and not claims:
+    claims: list[dict[str, Any]] = []
+    if use_claims:
         claims = extract_world_claims(world_bible, model=model)
-    if overview_body(world_bible) and not claims:
-        raise RuntimeError("没有从详细梗概里抽出原子主张")
-    (workspace / WORLD_CLAIMS_FILENAME).write_text(
-        format_world_claims(claims), encoding="utf-8"
-    )
-    logger.info("story_plan world claims=%s", len(claims))
+        if overview_body(world_bible) and not claims:
+            claims = extract_world_claims(world_bible, model=model)
+        if overview_body(world_bible) and not claims:
+            raise RuntimeError("没有从详细梗概里抽出原子主张")
+        (workspace / WORLD_CLAIMS_FILENAME).write_text(
+            format_world_claims(claims), encoding="utf-8"
+        )
+        logger.info("story_plan world claims=%s", len(claims))
     previous = ""
     feedback = ""
     final_body = ""
@@ -427,6 +539,7 @@ def run_story_plan(
                 feedback=feedback,
                 use_emotion=use_emotion,
                 episode_range=episode_range,
+                genre=genre,
             ),
             claims,
         )
@@ -440,9 +553,10 @@ def run_story_plan(
             model=judge_model_name,
             use_emotion=use_emotion,
             claims=claims,
+            genre=genre,
         )
         missing_n = len(verdict.get("missing_claims") or [])
-        key = (int(verdict["done"]), -missing_n, int(verdict["score"]))
+        key = (int(verdict["done"]), int(verdict["score"]))
         if best_key is None or key > best_key:
             best_key = key
             final_body = body
@@ -463,7 +577,7 @@ def run_story_plan(
         if not missing or not final_body:
             break
         final_body = _repair_missing_world_claims(
-            final_body, missing, model=model, temperature=temperature
+            final_body, missing, model=model, temperature=temperature, rules=rules,
         )
         coverage = check_world_claim_coverage(
             story_plan=final_body, claims=claims, model=judge_model_name

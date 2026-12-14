@@ -14,6 +14,7 @@ from typing import Any
 
 from modules.episode_judges import call_llm
 from modules.m01_plan import DEFAULT_OUTLINE_MODEL
+from modules.m02_world_bible import load_synopsis, synopsis_ending
 from modules.m06b_backstory import _quoted, numbered_outline, split_events
 from prompt_loader import render_prompt
 
@@ -63,6 +64,20 @@ def _field(story_plan: str, name: str) -> str:
 
 def parse_boundary(story_plan: str) -> tuple[str, str]:
     return _field(story_plan, "剧情落点"), _field(story_plan, "禁止提前描写内容")
+
+
+def synopsis_landing(synopsis: str, plan_landing: str) -> str:
+    """落点以原始梗概最后一句为准；故事计划写的落点只作参考，它常把扩写稿续写的场面当成结尾。"""
+    ending = synopsis_ending(synopsis)
+    if not ending:
+        return plan_landing
+    text = (
+        f"原始梗概的结尾：「{ending}」。落点是这件事写到的最后一个动作、那句话或那个发现发生的那一刻；"
+        "这一刻之后的反应、对峙、追问、后续安排都在落点之后。"
+    )
+    if plan_landing:
+        text += f"（故事计划写的落点：{plan_landing}。和梗概结尾不一致时以梗概结尾为准。）"
+    return text
 
 
 def _is_deletion(kept: str, original: str) -> bool:
@@ -265,6 +280,7 @@ def run_boundary(
     raw_outline = _load_raw_outline(workspace)
     story_plan = (workspace / STORY_PLAN_FILENAME).read_text(encoding="utf-8")
     landing, forbidden = parse_boundary(story_plan)
+    landing = synopsis_landing(load_synopsis(workspace), landing)
     judge_model_name = (judge_model or model or DEFAULT_OUTLINE_MODEL).strip()
 
     outline = raw_outline

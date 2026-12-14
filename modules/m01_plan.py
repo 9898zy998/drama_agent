@@ -169,6 +169,18 @@ def build_drama_plan(
     steps: list[PlanStep] = [
         PlanStep(
             id=1,
+            name="调性卡（tone_card）",
+            description=(
+                "从剧名和简短梗概判断类型主次、观众追看点、戏份分配、冲突上限、常用写法、台词口吻和不要写的方向；"
+                "产出 agent_workspace/tone_card.md，后续每一步的 worker 与 judge 都带上这张卡。"
+            ),
+            agent_count=1,
+            model=world_model,
+            step_type="tone_card",
+            needs_judge=False,
+        ),
+        PlanStep(
+            id=2,
             name="世界观 QA 扩写（world_bible）",
             description=(
                 "读取世界观原文，做一次知识 QA 检索式扩写："
@@ -182,7 +194,7 @@ def build_drama_plan(
             needs_judge=True,
         ),
         PlanStep(
-            id=2,
+            id=3,
             name="概述补反转（world_bible_enriched）",
             description=(
                 "读 world_bible，问这个概述有什么可以增加的；"
@@ -196,7 +208,7 @@ def build_drama_plan(
             needs_judge=False,
         ),
         PlanStep(
-            id=3,
+            id=4,
             name="人物设定（character_bible）",
             description=(
                 "基于补入五个反转事件后的概述明确人设："
@@ -210,7 +222,7 @@ def build_drama_plan(
             needs_judge=True,
         ),
         PlanStep(
-            id=4,
+            id=5,
             name=f"全剧 Story Plan（{label}）",
             description=(
                 f"基于 world_bible 与 character_bible 生成 {label} 故事主线计划表；"
@@ -224,7 +236,7 @@ def build_drama_plan(
             needs_judge=True,
         ),
         PlanStep(
-            id=5,
+            id=6,
             name="感情库抽取（retrieve_emotion）",
             description=(
                 "先把当前梗概拆成场景并确定每场副标签，"
@@ -237,7 +249,7 @@ def build_drama_plan(
             needs_judge=False,
         ),
         PlanStep(
-            id=6,
+            id=7,
             name=f"{label} 剧情大纲（outline）",
             description=(
                 f"参考 world_bible、story_plan、retrieval_emotion 与 retrieval_reversal，为 {label} 生成连续剧情大纲"
@@ -251,7 +263,7 @@ def build_drama_plan(
             needs_judge=True,
         ),
         PlanStep(
-            id=7,
+            id=8,
             name=f"{label} 边界裁剪（boundary）",
             description=(
                 "按 story_plan 的剧情落点与禁止提前描写内容检查 outline；"
@@ -264,7 +276,7 @@ def build_drama_plan(
             needs_judge=True,
         ),
         PlanStep(
-            id=8,
+            id=9,
             name=f"{label} 前情闪回补充（backstory）",
             description=(
                 "逐个检查 outline 里的事件是否依赖观众没看过的前情（旧识、旧怨、信物来历）；"
@@ -278,7 +290,7 @@ def build_drama_plan(
             needs_judge=True,
         ),
         PlanStep(
-            id=9,
+            id=10,
             name=f"{label} 逐集内容划分（division）",
             description=(
                 f"阅读 outline，按高密度节拍将大纲素材划分为 {label}；"
@@ -294,7 +306,7 @@ def build_drama_plan(
             needs_judge=True,
         ),
         PlanStep(
-            id=10,
+            id=11,
             name=f"{label} 逐集详细大纲撰写（episode）",
             description=(
                 f"{label} 每集【正文】直接取 division 原文，模型只补【反转】【钩子】【重点】；"
@@ -307,7 +319,7 @@ def build_drama_plan(
             needs_judge=True,
         ),
         PlanStep(
-            id=11,
+            id=12,
             name=f"{label} 逐集语言顺稿（episode_polish）",
             description=(
                 f"读 episodes 和人物设定，把 {label} 每一集的正文改顺；"

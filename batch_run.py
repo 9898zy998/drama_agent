@@ -58,25 +58,32 @@ def run_one(input_path: Path, workspace_root: Path, output_dir: Path, extra_args
 def main() -> None:
     parser = argparse.ArgumentParser(description="批量跑测试集梗概")
     parser.add_argument("--input-dir", default=str(DEFAULT_INPUT_DIR))
-    parser.add_argument("--output-dir", default=str(DEFAULT_OUTPUT_DIR))
-    parser.add_argument("--workspace-root", default=str(DEFAULT_WORKSPACE_ROOT))
+    parser.add_argument("--output-dir")
+    parser.add_argument("--workspace-root")
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--force", action="store_true", help="已有产出也重跑")
-    args = parser.parse_args()
+    parser.add_argument("--only", default="", help="只跑这些梗概文件名（不带 .md 也可），逗号分隔")
+    args, extra_args = parser.parse_known_args()
 
     input_dir = Path(args.input_dir)
-    output_dir = Path(args.output_dir)
-    workspace_root = Path(args.workspace_root)
+    output_dir = Path(args.output_dir or str(DEFAULT_OUTPUT_DIR))
+    workspace_root = Path(args.workspace_root or str(DEFAULT_WORKSPACE_ROOT))
     output_dir.mkdir(parents=True, exist_ok=True)
     workspace_root.mkdir(parents=True, exist_ok=True)
 
     inputs = sorted(input_dir.glob("*.md"))
+    if args.only:
+        wanted = {name.strip().removesuffix(".md") for name in args.only.split(",") if name.strip()}
+        inputs = [p for p in inputs if p.stem in wanted]
+        missing = wanted - {p.stem for p in inputs}
+        if missing:
+            raise FileNotFoundError(f"输入目录里没有：{sorted(missing)}")
     todo = [p for p in inputs if args.force or not (output_dir / p.name).is_file()]
-    print(f"共 {len(inputs)} 个，待跑 {len(todo)} 个，并发 {args.workers}", flush=True)
+    print(f"共 {len(inputs)} 个，待跑 {len(todo)} 个，并发 {args.workers}，透传参数 {extra_args}", flush=True)
 
     results = []
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-        futures = {pool.submit(run_one, p, workspace_root, output_dir): p for p in todo}
+        futures = {pool.submit(run_one, p, workspace_root, output_dir, extra_args): p for p in todo}
         for done_count, future in enumerate(as_completed(futures), start=1):
             try:
                 result = future.result()
@@ -89,7 +96,7 @@ def main() -> None:
     (output_dir / "batch_summary.json").write_text(
         json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    (output_dir / args.summary_name).write_text(
+    failed = [r["file"] for r in results if not r["ok"]]
     print(f"完成 {len(results) - len(failed)}/{len(results)}；失败：{failed or '无'}", flush=True)
 
 

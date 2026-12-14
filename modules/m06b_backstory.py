@@ -1,4 +1,4 @@
-"""模块 6b：从 outline 结尾往开头逐句检查背景和动机是否已在前文交代，缺的就在前面补上，再基于补完的大纲继续往前查。"""
+"""模块 6b：先按播放顺序盲看并修正出场戏，再从结尾倒查背景与动机，最后补互动铺垫。"""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from typing import Any
 
 from modules.episode_judges import call_llm
 from modules.m01_plan import DEFAULT_EPISODE_COUNT, DEFAULT_OUTLINE_MODEL
+from modules.m02_world_bible import load_synopsis
 from modules.m02b_world_reversal import load_world_bible
 from prompt_loader import render_prompt
 
@@ -24,14 +25,25 @@ META_FILENAME = "backstory_judge.json"
 
 WORKER_PROMPT = "stages/06b_backstory_check.md"
 JUDGE_PROMPT = "judges/06b_backstory_judge.md"
+SETUP_PROMPT = "stages/06b_setup.md"
+SETUP_MAX = 180
+MAX_SETUPS = 8
+MAX_SETUPS_PER_EVENT = 3
+_SETTLED_RELATIONSHIP = re.compile(
+    r"求婚|领证|结婚证|结婚登记|答应[^。\n]{0,12}婚|公开(?:恋情|关系)|"
+    r"确定关系|成为(?:夫妻|伴侣)|彼此承认|双方都承认|关系就此定下|隐婚|"
+    r"情感阶段(?:.|\n){0,240}?确认"
+)
 
 KIND_NOTE = "交代"
 KIND_FLASHBACK = "闪回"
 KIND_VILLAIN = "反派布局"
 KIND_POV = "人物视角"
+KIND_DREAM = "梦境"
 MAX_CHARS = {KIND_NOTE: 60, KIND_FLASHBACK: 120, KIND_VILLAIN: 100, KIND_POV: 100}
 MARKERS = {
     KIND_FLASHBACK: ("【闪回】", "【闪回结束】"),
+    KIND_DREAM: ("【梦境】", "【梦境结束】"),
     KIND_VILLAIN: ("【反派视角】", "【反派视角结束】"),
     KIND_POV: ("【人物视角】", "【人物视角结束】"),
 }
@@ -51,6 +63,8 @@ MAX_ATTEMPTS = 2
 SENTENCE_END = "。！？!?"
 OPEN_QUOTES = "“「『"
 CLOSE_QUOTES = "”」』"
+EXPOSITION = re.compile(r"(?:旁白|内心独白|画外音|心想|心中暗想|心里盘算|\bOS)\s*[：:）】]", re.I)
+FLASHBACK = re.compile(r"【闪回】([^【】]+)【闪回结束】")
 
 
 def _parse_json(text: str) -> dict[str, Any]:
@@ -105,6 +119,9 @@ def split_events(outline: str) -> list[dict[str, Any]]:
                 if block:
                     close = body.find(block[1], i)
                     if close != -1:
+                        if start < i:
+                            line_events.append({"start": start, "end": i})
+                            start = i
                         i = close + len(block[1])
                         line_events.append({"start": start, "end": i})
                         start = None
@@ -152,6 +169,163 @@ def numbered_outline(outline: str, events: list[dict[str, Any]]) -> str:
         cursor = ev["end"]
     out.append(outline[cursor:])
     return "".join(out)
+
+
+def is_opening(worldview: str, story_plan: str) -> bool:
+    from modules.m04_story_plan import parse_episode_range
+
+    first = re.search(r"(?m)^###\s*第\s*(\d+)\s*集", story_plan)
+    start = int(first[1]) if first else 1
+    return parse_episode_range(worldview.replace("—", "-"), (start, start))[0] == 1
+
+
+def opening_events(events: list[dict]) -> list[dict]:
+    """长段落也只取开头一个窗口，避免把后几集的事件当成开场。"""
+    end = next((i + 1 for i, ev in enumerate(events[:WINDOW]) if ev["last"]), WINDOW)
+    return events[:end]
+
+
+def _valid_rows(rows: Any, ids: set[int], *fields: str) -> bool:
+    return isinstance(rows, list) and all(
+        isinstance(row, dict) and type(row.get("id")) is int and row["id"] in ids
+        and all(isinstance(row.get(key), str) and row[key].strip() for key in fields)
+        for row in rows
+    )
+
+
+def _viewer_read(events: list[dict], start: str, model: str) -> tuple[list[dict], list[dict], list[str]]:
+    """盲读不传设定、标题或后文。开场单独看，后续每次只新增一小段戏。"""
+    questions, readings, errors = [], [], []
+    past = ""
+    cursor = 0
+    while cursor < len(events):
+        end = min(len(events), cursor + 2 * WINDOW)
+        if not cursor:
+            end = len(opening_events(events))
+        window = events[cursor:end]
+        current = "\n".join(f"[{ev['id']}]{ev['text']}" for ev in window)
+        ids = {ev["id"] for ev in window}
+        prompt = render_prompt("stages/06b_viewer.md", START=start, PAST=past or "（无）", CURRENT=current)
+        for _ in range(MAX_ATTEMPTS):
+            data = _parse_json(call_llm(prompt, model, 0.0, tag="backstory_viewer"))
+            if _valid_rows(data.get("疑问"), ids, "问题") and _valid_rows(data.get("理解"), ids, "理解", "依据"):
+                questions.extend(data["疑问"])
+                readings.extend(data["理解"])
+                break
+            prompt += "\n请重答，只用本窗口中的数字编号，按要求输出 JSON。"
+        else:
+            errors.append(f"初看第{cursor + 1}至{end}句未返回有效判断")
+        past += current + "\n"
+        cursor = end
+    return questions, readings, errors
+
+
+def _judge_readings(numbered: str, events: list[dict], readings: list[dict], questions: list[dict],
+                    settings: dict[str, str], start: str, model: str) -> tuple[list[dict], list[str]]:
+    """独立对照编剧本意；没有疑问也可能是观众确信了错误的关系。"""
+    if not events:
+        return [], []
+    prompt = render_prompt(
+        "judges/06b_viewer_alignment.md", **settings, START=start, OUTLINE=numbered,
+        READINGS=json.dumps({"理解": readings, "疑问": questions}, ensure_ascii=False),
+    )
+    ids = {ev["id"] for ev in events}
+    for _ in range(MAX_ATTEMPTS):
+        rows = _parse_json(call_llm(prompt, model, 0.0, tag="backstory_viewer_alignment")).get("矛盾")
+        if _valid_rows(rows, ids, "观众理解", "编剧本意", "误导依据", "修改建议"):
+            return rows, []
+        prompt += "\n请重答，每一项必须有有效数字编号、观众理解、编剧本意、误导依据和修改建议。"
+    return [], ["观众理解与编剧本意对照未返回有效判断"]
+
+
+def _viewer_edits(data: dict, events: list[dict], questions: list[dict]) -> tuple[dict[int, str], list[str]]:
+    """同一批编辑共用原始编号，避免改完前一句后错改后句。"""
+    edits, pending = {}, []
+    expected = {q["id"] for q in questions}
+    must_fix = {q["id"] for q in questions if "编剧本意" in q}
+    accounted = set()
+    for row in data.get("替换", []):
+        eid, text = row["id"], row["正文"].strip()
+        if type(eid) is not int or not 1 <= eid <= len(events) or eid in edits:
+            raise ValueError(f"替换编号无效或重复：{eid}")
+        if not text or len(text) > 240 or re.search(r"[\r\n#]|\[\d+\]|〔插叙", text) or EXPOSITION.search(text):
+            raise ValueError(f"第{eid}句请写成单行短戏，不能有旁白、心理解释或编号")
+        if re.search("[【】]", FLASHBACK.sub("", text)):
+            raise ValueError(f"第{eid}句标记不完整，只能用成对闪回标记")
+        scenes = FLASHBACK.findall(text)
+        if len(scenes) > 1:
+            raise ValueError(f"第{eid}句叠了两段闪回，同一件事只留一段")
+        if any(not scene.strip() for scene in scenes):
+            raise ValueError(f"第{eid}句闪回内容为空")
+        if not isinstance(row["解决"], list) or any(type(i) is not int for i in row["解决"]):
+            raise ValueError(f"第{eid}句的解决项必须是问题编号列表")
+        edits[eid] = text
+        accounted.update(row["解决"])
+        if text != events[eid - 1]["text"]:
+            must_fix.difference_update(qid for qid in row["解决"] if eid <= qid)
+    for row in data.get("保留", []):
+        if type(row["id"]) is not int or not isinstance(row["原因"], str) or not row["原因"].strip():
+            raise ValueError("保留项要写明问题编号与原因")
+        accounted.add(row["id"])
+        pending.append(f"第{row['id']}句：{row['原因']}")
+    if expected != accounted:
+        raise ValueError(f"解决或保留必须覆盖初看疑问编号，编号差异：{expected ^ accounted}")
+    if must_fix:
+        raise ValueError(f"必须在误读发生当句或之前改掉误导线索，不能保留或事后解释：{sorted(must_fix)}")
+    return edits, pending
+
+
+def review_first_view(outline: str, settings: dict[str, str], *, opening: bool,
+                      model: str, judge_model: str, temperature: float) -> tuple[str, dict]:
+    events = split_events(outline)
+    start = "这是全剧第1集起的开篇。" if opening else "这是续集，只查本段新出场和新变化，不重讲开篇。"
+    questions, readings, errors = _viewer_read(events, start, model)
+    numbered = numbered_outline(outline, events)
+    mismatches, failures = _judge_readings(numbered, events, readings, questions, settings, start, judge_model)
+    errors.extend(failures)
+    report = {"questions": questions, "readings": readings, "mismatches": mismatches,
+              "edits": [], "remaining": errors, "rejected": []}
+    questions = questions + [
+        {**row, "问题": f"观众误读为「{row['观众理解']}」，本意是「{row['编剧本意']}」：{row['修改建议']}"}
+        for row in mismatches
+    ]
+    if not questions:
+        return outline, report
+    for _ in range(MAX_ATTEMPTS + 1):
+        prompt = render_prompt(
+            "stages/06b_viewer_repair.md", **settings, START=start,
+            OUTLINE=numbered, QUESTIONS=json.dumps(questions, ensure_ascii=False),
+            FEEDBACK="\n".join(report["rejected"]) or "无",
+        )
+        data = _parse_json(call_llm(prompt, model, temperature, tag="backstory_viewer_repair"))
+        try:
+            edits, pending = _viewer_edits(data, events, questions)
+        except (KeyError, ValueError, TypeError, AttributeError) as exc:
+            report["rejected"].append(f"格式错误：{exc}")
+            continue
+        if not edits and pending and not report["rejected"]:
+            report["rejected"].append("请优先演出有依据的关系，不能全部跳过：" + "；".join(pending))
+            continue
+        candidate = outline
+        for eid in sorted(edits, reverse=True):
+            ev = events[eid - 1]
+            candidate = candidate[:ev["start"]] + edits[eid] + candidate[ev["end"]:]
+        if edits:
+            changes = [{**row, "原句": events[row["id"] - 1]["text"]} for row in data["替换"]]
+            prompt = render_prompt(
+                "judges/06b_viewer_judge.md", **settings, START=start,
+                OUTLINE=numbered_outline(outline, [{**ev, "text": edits.get(ev["id"], ev["text"])} for ev in events]),
+                EDITS=json.dumps({"疑问": questions, "替换": changes}, ensure_ascii=False),
+            )
+            verdict = _parse_json(call_llm(prompt, judge_model, 0.0, tag="backstory_viewer_judge"))
+            if verdict.get("通过") is not True:
+                report["rejected"].append(str(verdict.get("问题") or "评审未通过，请重新核实改动"))
+                continue
+            report["edits"] = changes
+        errors.extend(pending)
+        return candidate, report
+    errors.extend(f"第{q['id']}句：{q['问题']}" for q in questions)
+    return outline, report
 
 
 def _check_batch(
@@ -321,6 +495,9 @@ def build_supplements(
         if not text:
             issues.append(f"{label}：说缺「{row.get('缺什么', '')}」但没写补充")
             continue
+        if EXPOSITION.search(text):
+            issues.append(f"{label}：用戏内动作和台词，不要旁白或心理说明")
+            continue
         if len(text) > MAX_CHARS[kind]:
             issues.append(f"{label}有 {len(text)} 字，{kind}最多 {MAX_CHARS[kind]} 字")
             continue
@@ -338,6 +515,10 @@ def build_supplements(
         viewer = str(row.get("视角人物") or "").strip() or (actor if kind in VIEWER_KINDS else "")
         if kind in (KIND_POV, KIND_VILLAIN) and actor and viewer != actor:
             issues.append(f"{label}补的是「{actor}」的动机，{kind}的视角人物应是{actor}，写成了「{viewer}」")
+            continue
+        prev = by_id.get(eid - 1, {}).get("text", "")
+        if kind == KIND_FLASHBACK and ("【闪回】" in event["text"] or prev.startswith("【闪回】")):
+            issues.append(f"{label}：这里已经有闪回，不要再补一段相同的前史")
             continue
         if kind in VIEWER_KINDS:
             if not viewer or viewer not in character_names:
@@ -477,6 +658,208 @@ def _public(item: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in item.items() if not k.startswith("_")}
 
 
+def _people(value: Any) -> list[str]:
+    if isinstance(value, list):
+        parts = [str(x).strip() for x in value]
+    else:
+        parts = re.split(r"[、,，/]|和|与", str(value or ""))
+    seen: list[str] = []
+    for part in parts:
+        name = part.strip()
+        if len(name) >= 2 and name not in seen:
+            seen.append(name)
+    return seen
+
+
+def _same_scene(a: str, b: str) -> bool:
+    left, right = _plain(a), _plain(b)
+    if len(left) < 8 or len(right) < 8:
+        return False
+    return left in right or right in left
+
+
+def build_setup_items(
+    rows: list[dict[str, Any]],
+    *,
+    events: list[dict[str, Any]],
+    sources: str,
+    character_bible: str = "",
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """把铺垫提案收成待插补充。必须是相关的人之间的互动，而且插在它所服务的行为之前。"""
+    by_id = {ev["id"]: ev for ev in events}
+    names = character_bible or sources
+    out: list[dict[str, Any]] = []
+    issues: list[str] = []
+    existing = [ev["text"] for ev in events]
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        try:
+            serve = int(row.get("服务"))
+            at = int(row.get("插在", serve))
+        except (TypeError, ValueError):
+            issues.append("铺垫缺了有效的「服务」或「插在」编号")
+            continue
+        label = f"服务第{serve}句的铺垫"
+        if serve not in by_id or at not in by_id:
+            issues.append(f"{label}的编号不在大纲里")
+            continue
+        if at > serve:
+            issues.append(f"{label}插在第{at}句，晚于它要铺垫的第{serve}句")
+            continue
+        kind = str(row.get("类型") or "").strip()
+        if kind not in MAX_CHARS:
+            issues.append(f"{label}的类型「{kind}」不是交代、闪回、人物视角或反派布局")
+            continue
+        text = str(row.get("补充") or "")
+        for tag in (t for pair in MARKERS.values() for t in pair):
+            text = text.replace(tag, "")
+        text = text.strip()
+        if not text:
+            issues.append(f"{label}没有正文")
+            continue
+        if EXPOSITION.search(text):
+            issues.append(f"{label}：用互动，不要旁白或心理说明")
+            continue
+        if len(text) > SETUP_MAX:
+            issues.append(f"{label}有 {len(text)} 字，最多 {SETUP_MAX} 字")
+            continue
+        people = _people(row.get("人物"))
+        viewer = str(row.get("视角人物") or "").strip() or (people[0] if people else "")
+        present = [name for name in people if name in text]
+        if len(present) < 2:
+            issues.append(f"{label}不是互动：正文里要同时写出相关的人，现在只有「{'、'.join(present) or '无人'}」")
+            continue
+        if kind in VIEWER_KINDS:
+            if not viewer or viewer not in names:
+                issues.append(f"{label}是{kind}，视角人物「{viewer}」不是人物设定里的人")
+                continue
+            if viewer not in text:
+                issues.append(f"{label}是{kind}，正文里要写出视角人物「{viewer}」")
+                continue
+        basis = str(row.get("设定依据") or "").strip()
+        if basis and not _quoted(basis, sources):
+            issues.append(f"{label}的设定依据「{basis[:30]}」不是设定原文；设定里没有就留空")
+            continue
+        if any(_same_scene(text, prior) for prior in existing + [it["补充"] for it in out]):
+            issues.append(f"{label}和已有的一场戏重复")
+            continue
+        if kind == KIND_NOTE and text[-1] not in SENTENCE_END + CLOSE_QUOTES:
+            text += "。"
+        out.append(
+            {
+                "事件id": serve,
+                "事件": by_id[serve]["text"],
+                "检查项": "铺垫",
+                "缺什么": f"为第{serve}句铺垫",
+                "类型": kind,
+                "视角人物": viewer,
+                "插在id": at,
+                "插在": by_id[at]["text"],
+                "补充": text,
+                "设定依据": basis,
+                "_pos": by_id[at]["start"],
+            }
+        )
+    return out, issues
+
+
+def _limit_setups(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """结尾更重要的行为优先留，同一个行为最多三场，一批最多八场。"""
+    ranked = sorted(items, key=lambda it: (-it["事件id"], it["插在id"]))
+    kept: list[dict[str, Any]] = []
+    per: dict[int, int] = {}
+    for item in ranked:
+        eid = item["事件id"]
+        if per.get(eid, 0) >= MAX_SETUPS_PER_EVENT or len(kept) >= MAX_SETUPS:
+            continue
+        per[eid] = per.get(eid, 0) + 1
+        kept.append(item)
+    return kept
+
+
+def liking_gap(outline: str, story_plan: str, accepted: list[dict[str, Any]]) -> str:
+    """本批关系会落地、落地之前却还没有两段旧事闪回时，返回要补的说明。"""
+    if not _SETTLED_RELATIONSHIP.search(f"{outline}\n{story_plan}"):
+        return ""
+    landing = _SETTLED_RELATIONSHIP.search(outline)
+    cut = landing.start() if landing else len(outline)
+    shown = 0
+    for it in accepted:
+        if it.get("类型") != KIND_FLASHBACK:
+            continue
+        text = str(it.get("补充") or "").strip()
+        pos = outline.find(text) if text else -1
+        if 0 <= pos < cut:
+            shown += 1
+    if shown >= 2:
+        return ""
+    return (
+        "本批两人的关系会落地。求婚被答应、领证、结婚、公开，或双方用别的方式承认关系，都算落地。"
+        "开场已经有一方动心、设定里写了暗恋，也不能只用一句感情判断或当场拿出信物代替。"
+        "落地那句之前必须有两段闪回，类型填闪回。两段是不同的旧事，一段看出其中一方为什么认定对方，"
+        "另一段看出另一方的原因。每段是当时两人的互动。"
+    )
+
+
+def _propose_setups(
+    outline: str,
+    events: list[dict[str, Any]],
+    *,
+    base: dict[str, str],
+    feedback: str,
+    model: str,
+    temperature: float,
+) -> list[dict[str, Any]]:
+    prompt = render_prompt(
+        SETUP_PROMPT,
+        **base,
+        OUTLINE=numbered_outline(outline, events).strip(),
+        FEEDBACK=feedback or "（无）",
+        MAX_SETUP=str(SETUP_MAX),
+    )
+    data = _parse_json(call_llm(prompt, model, temperature, tag="backstory_setup"))
+    rows = data.get("铺垫") or []
+    return [row for row in rows if isinstance(row, dict)]
+
+
+def add_setups(
+    outline: str,
+    *,
+    base: dict[str, str],
+    sources: str,
+    character_bible: str,
+    model: str,
+    judge_model: str,
+    temperature: float = 0.2,
+) -> tuple[str, list[dict[str, Any]]]:
+    """第三步：从结尾倒推，给后面的行为补和相关的人的互动；重要行为可以有多场。"""
+    feedback = ""
+    accepted: list[dict[str, Any]] = []
+    for _attempt in range(MAX_ATTEMPTS):
+        events = split_events(outline)
+        rows = _propose_setups(
+            outline, events, base=base, feedback=feedback, model=model, temperature=temperature
+        )
+        items, issues = build_setup_items(
+            rows, events=events, sources=sources, character_bible=character_bible
+        )
+        items = _limit_setups(items)
+        passed, problems, _covered = judge_supplements(
+            items, outline=outline, inserted=[], base=base, model=judge_model
+        )
+        if passed:
+            outline = insert_supplements(outline, passed)
+            accepted.extend(passed)
+        feedback = "\n".join(f"- {line}" for line in (issues + problems)[-8:])
+        gap = liking_gap(outline, base.get("STORY_PLAN", ""), accepted)
+        if gap:
+            feedback = f"{feedback}\n- {gap}".strip()
+        if not feedback:
+            break
+    return outline, accepted
+
+
 def run_backstory(
     workspace_dir: str | Path,
     *,
@@ -486,7 +869,7 @@ def run_backstory(
     temperature: float = 0.2,
     episode_count: int = DEFAULT_EPISODE_COUNT,
 ) -> Path:
-    """读 outline + 设定 → 从结尾往开头查 → 找到最靠后的缺口就写补充、硬检查 + Judge、插回 → 基于补完的大纲继续往前查。
+    """先顺看出场戏，再倒查依赖，最后从结尾补互动铺垫。
 
     boundary 之后的句子都已查过；每补一次，boundary 移到这个事件开头，它前面（含刚插的补充）基于新大纲重查。
     插入前的大纲另存为 outline_E1-E10_pre_backstory.md。
@@ -502,7 +885,8 @@ def run_backstory(
     character_path = workspace / CHARACTER_BIBLE_FILENAME
     character_bible = character_path.read_text(encoding="utf-8") if character_path.is_file() else ""
     world_bible = load_world_bible(workspace)
-    if worldview.strip():
+    worldview = worldview.strip() or load_synopsis(workspace)
+    if worldview:
         world_bible = f"### 世界观原文\n{worldview.strip()}\n\n### 扩写设定\n{world_bible.strip()}"
     sources = "\n".join([world_bible, character_bible, story_plan])
     judge_model_name = (judge_model or model or DEFAULT_OUTLINE_MODEL).strip()
@@ -512,7 +896,12 @@ def run_backstory(
         "STORY_PLAN": story_plan.strip(),
     }
 
-    outline = raw_outline
+    outline, viewer = review_first_view(
+        raw_outline, settings, opening=is_opening(worldview, story_plan),
+        model=model, judge_model=judge_model_name, temperature=temperature,
+    )
+    logger.info("backstory viewer questions=%d mismatches=%d edits=%d remaining=%s",
+                len(viewer["questions"]), len(viewer["mismatches"]), len(viewer["edits"]), viewer["remaining"])
     boundary = len(outline)
     depth: dict[str, int] = {}
     inserted: list[dict[str, Any]] = []
@@ -521,7 +910,8 @@ def run_backstory(
     max_steps = 4 * len(split_events(raw_outline)) + 10
     while len(steps) < max_steps:
         events = split_events(outline)
-        pending = [ev for ev in events if ev["end"] <= boundary and depth.get(ev["text"], 0) <= MAX_CHECK_DEPTH]
+        pending = [ev for ev in events if ev["end"] <= boundary and depth.get(ev["text"], 0) <= MAX_CHECK_DEPTH
+                   and not ev["text"].startswith("【闪回】")]
         if not pending:
             break
         window = pending[-WINDOW:]
@@ -609,6 +999,17 @@ def run_backstory(
             len(rejected),
         )
 
+    outline, setups = add_setups(
+        outline,
+        base=settings,
+        sources=sources,
+        character_bible=character_bible,
+        model=model,
+        judge_model=judge_model_name,
+        temperature=temperature,
+    )
+    logger.info("backstory setups=%d", len(setups))
+
     out_path = workspace / OUTLINE_FILENAME
     out_path.write_text(outline, encoding="utf-8")
     skipped = [s for s in steps if s.get("event") and not s.get("passed")]
@@ -616,11 +1017,13 @@ def run_backstory(
         (workspace / META_FILENAME).write_text(
             json.dumps(
                 {
+                    "viewer": viewer,
                     "inserted": [_public(it) for it in inserted],
+                    "setups": [_public(it) for it in setups],
                     "replaced": replaced,
                     "steps": steps,
-                    "remaining_gaps": len(skipped),
-                    "feedback": "\n".join(line for s in skipped for line in s["rejected"]),
+                    "remaining_gaps": len(skipped) + len(viewer["remaining"]),
+                    "feedback": "\n".join(viewer["remaining"] + [line for s in skipped for line in s["rejected"]]),
                     "added_chars": len(outline) - len(raw_outline),
                     "output": str(out_path),
                     "output_hash": _hash(outline),

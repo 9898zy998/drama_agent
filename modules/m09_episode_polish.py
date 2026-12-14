@@ -19,7 +19,7 @@ from modules.m08_episode import (
     _sentences,
     annotation_problems,
 )
-from prompt_loader import render_prompt
+from prompt_loader import backstory_enabled, render_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -55,9 +55,16 @@ def parse_episode_file(text: str) -> dict[int, dict[str, str]]:
 
 
 def extract_language(text: str) -> list[dict[str, Any]]:
-    """抽出这一集里说出口的话。书名、绰号这类短引号不算。"""
+    """抽出当下说出口的话。闪回中的原话留在背景中，避免用当前身份和认知改写过去。"""
     lines: list[dict[str, Any]] = []
+    flashbacks = (
+        [m.span() for m in re.finditer(r"【闪回】.*?【闪回结束】", text or "", re.S)]
+        if backstory_enabled()
+        else []
+    )
     for match in _QUOTE_RE.finditer(text or ""):
+        if any(start <= match.start() < end for start, end in flashbacks):
+            continue
         inner = next(group for group in match.groups() if group is not None).strip()
         prefix = text[max(0, match.start() - 8) : match.start()]
         spoken = bool(_SPEECH_PREFIX_RE.search(prefix))

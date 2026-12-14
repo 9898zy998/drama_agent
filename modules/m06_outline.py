@@ -11,6 +11,7 @@ from typing import Any
 
 from modules.m01_plan import DEFAULT_EPISODE_COUNT, DEFAULT_OUTLINE_MODEL
 from modules.m02b_world_reversal import load_world_bible
+from modules.m04_story_plan import attach_claim_coverage, claim_is_covered
 from prompt_loader import render_prompt
 
 logger = logging.getLogger(__name__)
@@ -28,7 +29,7 @@ MOTIVE_JUDGE_PROMPT = "judges/06_outline_motive.md"
 CLAIM_JUDGE_PROMPT = "judges/06_outline_claims.md"
 CLAIM_REPAIR_PROMPT = "stages/06_outline_claim_repair.md"
 CLAIM_FIELDS = ("外部环境", "人物目标")
-EPISODE_CLAIM_FIELDS = ("起因", "行动", "回应", "结果")
+EPISODE_CLAIM_FIELDS = ("行动", "结果")
 CHARACTER_BIBLE_FILENAME = "character_bible.md"
 WORKER_PROMPT_NOREV = "stages/06_outline_norev.md"
 WORKER_PROMPT_NOEMO_NOREV = "stages/06_outline_noemo_norev.md"
@@ -220,19 +221,18 @@ def _split_clauses(text: str) -> list[str]:
 
     masked = re.sub(r"[“「][^”」]*[”」]", _hold, text or "")
     out: list[str] = []
-    for chunk in re.split(r"[。！？；;\n]+", masked):
-        for clause in re.split(r"[，,]", chunk):
-            for index, piece in enumerate(held):
-                clause = clause.replace(f"\x00{index}\x00", piece)
-            clause = clause.strip(" \t-—*　")
-            clause = re.sub(r"^(并|同时|随后|然后|接着)", "", clause).strip()
-            if len(clause) >= 8:
-                out.append(clause)
+    for clause in re.split(r"[。！？；;\n]+", masked):
+        for index, piece in enumerate(held):
+            clause = clause.replace(f"\x00{index}\x00", piece)
+        clause = clause.strip(" \t-—*　")
+        clause = re.sub(r"^(并|同时|随后|然后|接着)", "", clause).strip()
+        if len(clause) >= 8:
+            out.append(clause)
     return out
 
 
 def _clauses(text: str) -> list[str]:
-    """人物目标按「人名：一件事」拆；其余按句号和逗号拆。"""
+    """人物目标按「人名：一件事」拆；其余按句拆，逗号不断开。"""
     bullets = re.findall(r"(?m)^[ \t]*[-*][ \t]*([^\n：:]{1,12})[：:]([^\n]+)", text or "")
     if bullets:
         out: list[str] = []
@@ -264,7 +264,7 @@ def _episode_blocks(body: str) -> list[tuple[str, str]]:
 
 
 def extract_plan_claims(story_plan: str) -> list[dict[str, Any]]:
-    """从故事计划的外部环境、人物目标、主线，以及逐集的起因、行动、回应、结果抽出原子主张。"""
+    """从故事计划的外部环境、人物目标，以及逐集的行动和结果抽出原子主张。回应不抽成主张。"""
     claims: list[dict[str, Any]] = []
 
     def add(source: str, text: str) -> None:
@@ -278,7 +278,6 @@ def extract_plan_claims(story_plan: str) -> list[dict[str, Any]]:
         title = match.group(1).strip()
         body = match.group(2)
         if title == "主线":
-            add("主线", body)
             continue
         if title == "逐集计划":
             for episode, episode_body in _episode_blocks(body):
@@ -315,8 +314,11 @@ def _append_claims(prompt: str, claims: list[dict[str, Any]]) -> str:
     return (
         prompt
         + "\n\n## 必须写进大纲的原子主张\n"
-        + "下面每条都来自故事计划的外部环境、人物目标、主线，以及逐集计划的起因、行动、回应、结果。"
-        + "大纲正文里要写出这件事：谁、做了什么、结果是什么。逐集里的原话、谁打趣了什么、当场的惨处，都要写上，不能省成一句概括，也不能只停在打算。\n"
+        + "下面每条都来自故事计划的外部环境、人物目标，以及逐集计划的行动和结果。"
+        + "大纲里要写出这件事已经发生：谁、做了什么、结果是什么，不能只停在打算。"
+        + "按时间并进已有的段落。时间上连着、仍是同一场戏的几条写进同一段，不另起一段，也不按条数拆开。"
+        + "已经写过的不要再写一遍。行动要和这段里人物当时做得到的状态一致，用到的信息在这一段或更早要有来源。"
+        + "对不上就改这一段里接不上的句子，不要为了补一句再加一场戏。\n"
         + lines
         + "\n"
     )
@@ -366,7 +368,7 @@ def check_claim_coverage(
     for claim in claims:
         item = by_id.get(int(claim["id"]), {})
         quote = str(item.get("依据") or "").strip()
-        if item.get("提到") is True and _quote_in_outline(outline, quote):
+        if claim_is_covered(item.get("提到"), _quote_in_outline(outline, quote), item.get("矛盾")):
             hits.append({**claim, "依据": quote})
         else:
             missing.append(claim)
@@ -432,19 +434,7 @@ def judge_outline(
         model=model,
         temperature=temperature,
     )
-    verdict["missing_claims"] = coverage["missing"]
-    verdict["claim_hits"] = len(coverage["hits"])
-    if coverage["missing"]:
-        listed = "\n".join(
-            f"- [{item['来源']}] {item['文本']}" for item in coverage["missing"]
-        )
-        verdict["done"] = False
-        verdict["feedback"] = (
-            verdict["feedback"]
-            + "\n\n大纲未写到的原子主张，补进对应段落，写清谁做了什么、结果是什么，不要新编事件：\n"
-            + listed
-        ).strip()
-    return verdict
+    return attach_claim_coverage(verdict, coverage)
 
 
 def judge_motive(
@@ -497,6 +487,7 @@ def run_outline(
     max_retries: int = DEFAULT_MAX_JUDGE_RETRIES,
     use_emotion: bool = True,
     use_reversal: bool = True,
+    use_claims: bool = False,
     output_filename: str = OUTLINE_FILENAME,
     judge_meta_filename: str = "outline_judge.json",
     reversal_filename: str = RETRIEVAL_REVERSAL_FILENAME,
@@ -506,6 +497,7 @@ def run_outline(
     """读 world_bible + story_plan + retrieval_emotion（+ retrieval_reversal）→ 扩写大纲 → Judge 迭代 → 落盘。
 
     use_emotion=False 不读 retrieval_emotion。use_reversal=False 不读 retrieval_reversal，并改用去掉反转用法的 prompt。
+    use_claims=False 不从故事主线抽原子主张，也不做主张核对和补写。
     """
     workspace = Path(workspace_dir)
     workspace.mkdir(parents=True, exist_ok=True)
@@ -543,9 +535,11 @@ def run_outline(
     characters = character_path.read_text(encoding="utf-8") if character_path.is_file() else ""
 
     judge_model_name = (judge_model or model or DEFAULT_OUTLINE_MODEL).strip()
-    claims = extract_plan_claims(story_plan)
-    (workspace / "outline_claims.md").write_text(format_claims(claims), encoding="utf-8")
-    logger.info("outline claims=%s", len(claims))
+    claims: list[dict[str, Any]] = []
+    if use_claims:
+        claims = extract_plan_claims(story_plan)
+        (workspace / "outline_claims.md").write_text(format_claims(claims), encoding="utf-8")
+        logger.info("outline claims=%s", len(claims))
     previous = ""
     feedback = ""
     final_body = ""
@@ -586,7 +580,7 @@ def run_outline(
         # 改一轮可能把上一轮改好的钩子又改坏，落盘的是评审最好的一轮，不是最后一轮。
         problems = int(verdict.get("hook_problems", 0)) + int(verdict.get("motive_problems", 0))
         missing_n = len(verdict.get("missing_claims") or [])
-        key = (int(verdict["done"]), -missing_n, -problems, int(verdict["score"]))
+        key = (int(verdict["done"]), -problems, int(verdict["score"]))
         if best_key is None or key > best_key:
             best_key = key
             final_body = body
