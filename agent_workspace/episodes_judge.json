@@ -1,8 +1,0 @@
-{
-  "done": false,
-  "problems": [
-    "E1【钩子】写能拍出来的动作、来人或台词，不要用「是否」"
-  ],
-  "model": "gemini-3.8-flash",
-  "output": "/data/flux/zhangruizhi/agent_new/agent_workspace/episodes_E1-E10.md"
-}
