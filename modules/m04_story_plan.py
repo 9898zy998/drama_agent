@@ -26,6 +26,101 @@ WORLD_CLAIMS_PROMPT = "stages/04_world_claims.md"
 CLAIM_JUDGE_PROMPT = "judges/04_story_plan_claims.md"
 CLAIM_REPAIR_PROMPT = "stages/04_story_plan_claim_repair.md"
 WORLD_CLAIMS_FILENAME = "world_claims.md"
+STATE_LEDGER_PROMPT = "stages/04_state_ledger.md"
+STATE_JUDGE_PROMPT = "judges/04_state_continuity.md"
+STATE_REPAIR_PROMPT = "stages/04_state_repair.md"
+STATE_LEDGER_FILENAME = "state_ledger.md"
+FLASHBACK_TIME_UNSTATED = "闪回，时点未写明"
+TIME_MARKERS = (
+    "次日清晨",
+    "清晨六点",
+    "半小时前",
+    "数日前",
+    "数日后",
+    "大白天",
+    "晨光初现",
+    "晨光",
+    "夜色",
+    "今晚",
+    "昨夜",
+    "隔日",
+    "次日",
+    "今日",
+    "今天",
+    "刚才",
+    "当晚",
+    "深夜",
+    "清晨",
+)
+PLACE_MARKERS = (
+    "唯一的逃生通道",
+    "唯一逃生通道",
+    "二楼茶水间",
+    "酒店门前",
+    "酒店包厢",
+    "走向宅门",
+    "宅门",
+    "二楼",
+    "下楼",
+    "侧门",
+    "酒店",
+)
+OBJECT_MARKERS = (
+    "反扣在床头柜",
+    "偷拍照片",
+    "定亲玉镯",
+    "西装衣襟",
+    "平板电脑",
+    "铁棍",
+    "骑装",
+    "反锁",
+    "拧开",
+    "反扣",
+)
+INJURY_MARKERS = (
+    "刮破手臂",
+    "刮伤的手腕",
+    "巴掌",
+    "拳头",
+    "手臂",
+    "手腕",
+)
+DONE_MARKERS = (
+    "夺过车钥匙",
+    "抓起车钥匙",
+    "画作均已就位",
+    "全部叫停",
+    "就可以停",
+    "按倒在地",
+    "单膝跪地",
+    "当面登记",
+    "接过手帕",
+    "按上手印",
+)
+KNOWN_MARKERS = (
+    "未及谋面",
+    "正经女朋友",
+    "暂不公开",
+    "先收着点",
+    "女朋友",
+    "九球",
+    "黑八",
+)
+FACT_MARKERS = (
+    ("时间", TIME_MARKERS),
+    ("地点", PLACE_MARKERS),
+    ("物件", OBJECT_MARKERS),
+    ("伤处", INJURY_MARKERS),
+    ("已做", DONE_MARKERS),
+    ("已知", KNOWN_MARKERS),
+)
+STATE_KINDS = ("时间", "地点", "物件", "伤处", "已做", "已知")
+STATE_KIND_ALIASES = {
+    "道具": "物件",
+    "已经做过的事": "已做",
+    "已知信息": "已知",
+    "当时已经知道的信息": "已知",
+}
 
 DEFAULT_MAX_JUDGE_RETRIES = 3
 JUDGE_PASS_SCORE = 80
@@ -450,6 +545,389 @@ def attach_claim_coverage(verdict: dict[str, Any], coverage: dict[str, Any]) -> 
     return verdict
 
 
+_FLASHBACK_BLOCK = re.compile(r"【闪回】([\s\S]*?)【闪回结束】")
+_EPISODE_TIME = re.compile(r"^第\s*\d+\s*集$")
+
+
+def _compact(text: str) -> str:
+    return re.sub(r"\s+", "", text or "")
+
+
+def _quote_inside_flashback(text: str, quote: str) -> bool:
+    """依据落在闪回标记里，这条状态属于闪回的时间点。"""
+    quote_norm = _compact(quote)
+    if len(quote_norm) < 8:
+        return False
+    return any(quote_norm in _compact(block) for block in _FLASHBACK_BLOCK.findall(text or ""))
+
+
+def normalize_state_record(item: object, text: str) -> dict[str, Any] | None:
+    """留下正文里抄得出的叙事事实。闪回里的时间点不用它所在这一集的现在。"""
+    if not isinstance(item, dict):
+        return None
+    name = str(item.get("道具或地点") or item.get("对象") or "").strip()
+    kind = str(item.get("种类") or "").strip()
+    kind = STATE_KIND_ALIASES.get(kind, kind)
+    state = str(item.get("状态") or "").strip()
+    quote = str(item.get("依据") or "").strip()
+    when = str(item.get("时间点") or "").strip()
+    place = str(item.get("位置") or "").strip()
+    if kind not in STATE_KINDS or not name or len(state) < 2:
+        return None
+    if not _quote_in_text(text, quote, 8):
+        return None
+    flash = _quote_inside_flashback(text, quote)
+    if flash and (not when or _EPISODE_TIME.match(when)):
+        when = FLASHBACK_TIME_UNSTATED
+    if not flash and not when:
+        when = place or "现在"
+    return {
+        "道具或地点": name,
+        "种类": kind,
+        "时间点": when,
+        "闪回": flash,
+        "位置": place,
+        "状态": state,
+        "依据": quote,
+    }
+
+
+def normalize_state_break(item: object, text: str) -> dict[str, Any] | None:
+    """断开必须指回正文里的原句，并写明改哪一句。"""
+    if not isinstance(item, dict):
+        return None
+    name = str(item.get("道具或地点") or item.get("对象") or "").strip()
+    previous = str(item.get("上一条") or "").strip()
+    following = str(item.get("下一条") or "").strip()
+    where = str(item.get("改哪里") or "").strip()
+    quote = str(item.get("依据") or "").strip()
+    fix = str(item.get("改法") or "").strip()
+    if not name or not where or not fix:
+        return None
+    if not all(_quote_in_text(text, part, 8) for part in (previous, following, quote)):
+        return None
+    return {
+        "道具或地点": name,
+        "上一条": previous,
+        "下一条": following,
+        "改哪里": where,
+        "依据": quote,
+        "改法": fix,
+    }
+
+
+def extract_state_ledger(text: str, *, model: str, temperature: float = 0.0) -> list[dict[str, Any]]:
+    """从正文记下时间、地点、物件、伤处、已做之事和已知信息。闪回事实记在闪回自己的时间点。"""
+    from utils import extract_json_from_advice_file
+
+    body = (text or "").strip()
+    if not body:
+        return []
+    raw = _call_llm(
+        render_prompt(STATE_LEDGER_PROMPT, TEXT=body),
+        model=model,
+        temperature=temperature,
+    )
+    try:
+        data = extract_json_from_advice_file(raw)
+    except Exception:
+        data = {}
+    items = data.get("状态") if isinstance(data, dict) else None
+    records = []
+    for item in items if isinstance(items, list) else []:
+        record = normalize_state_record(item, body)
+        if record:
+            records.append(record)
+    return supplement_fact_records(body, records)
+
+
+def _time_quote(text: str, start: int, end: int) -> str:
+    """截出含时点的原句，至少 8 个字。"""
+    left = start
+    while left > 0 and text[left - 1] not in "。！？\n":
+        left -= 1
+    right = end
+    while right < len(text) and text[right] not in "。！？\n":
+        right += 1
+    if right < len(text) and text[right] in "。！？":
+        right += 1
+    quote = text[left:right].strip()
+    if len(re.sub(r"\s+", "", quote)) >= 8:
+        return quote
+    pad_left = max(0, start - 8)
+    pad_right = min(len(text), end + 8)
+    return text[pad_left:pad_right].strip()
+
+
+def supplement_marker_records(
+    text: str,
+    records: list[dict[str, Any]],
+    kind: str,
+    markers: tuple[str, ...],
+) -> list[dict[str, Any]]:
+    """正文写出的关键事实如果没被记成对应种类，补一条。写进别的种类不算已经记下。"""
+    body = text or ""
+    extra = []
+    occupied: list[tuple[int, int]] = []
+    for marker in markers:
+        start = 0
+        while True:
+            index = body.find(marker, start)
+            if index < 0:
+                break
+            end = index + len(marker)
+            start = end
+            if any(index < stop and end > begin for begin, stop in occupied):
+                continue
+            quote = _time_quote(body, index, end)
+            if not _quote_in_text(body, quote, 8):
+                continue
+            if _marker_already_recorded(records + extra, kind, marker, quote):
+                occupied.append((index, end))
+                continue
+            record = normalize_state_record(
+                {
+                    "道具或地点": marker,
+                    "种类": kind,
+                    "时间点": marker if kind == "时间" else "",
+                    "位置": "",
+                    "状态": f"正文写明{marker}",
+                    "依据": quote,
+                },
+                body,
+            )
+            if record:
+                extra.append(record)
+                occupied.append((index, end))
+    return records + extra
+
+
+def _marker_already_recorded(
+    records: list[dict[str, Any]],
+    kind: str,
+    marker: str,
+    quote: str,
+) -> bool:
+    """同一句里已经按这个词记下的同类事实，不再补一条。同句里的另一个词仍要补。"""
+    marker_norm = _compact(marker)
+    quote_norm = _compact(quote)
+    for item in records:
+        if item.get("种类") != kind:
+            continue
+        name = _compact(str(item.get("道具或地点") or ""))
+        existing = _compact(str(item.get("依据") or ""))
+        if marker_norm not in existing:
+            continue
+        if not (quote_norm in existing or existing in quote_norm):
+            continue
+        if name == marker_norm or marker_norm in name or name in marker_norm:
+            return True
+    return False
+
+
+def supplement_time_records(text: str, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """正文写出的时点如果没被记成时间，补一条。地点或物件里夹带的时点不算已经记下。"""
+    return supplement_marker_records(text, records, "时间", TIME_MARKERS)
+
+
+def supplement_fact_records(text: str, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """把正文里写死、却容易漏记的时间、地点、物件、伤处、已做和已知补进账本。"""
+    updated = list(records)
+    for kind, markers in FACT_MARKERS:
+        updated = supplement_marker_records(text, updated, kind, markers)
+    return updated
+
+
+def format_state_ledger(
+    records: list[dict[str, Any]],
+    breaks: list[dict[str, Any]] | None = None,
+    *,
+    with_breaks: bool = True,
+) -> str:
+    lines = ["# 叙事事实", ""]
+    if not records:
+        lines.append("（没有记下叙事事实）")
+    for index, item in enumerate(records, 1):
+        flash = "；闪回" if item.get("闪回") else ""
+        lines.append(
+            f"{index}. {item['道具或地点']}（{item['种类']}）"
+            f"｜时间点：{item['时间点']}{flash}｜位置：{item.get('位置', '')}"
+        )
+        lines.append(f"   状态：{item['状态']}")
+        lines.append(f"   依据：{item['依据']}")
+    if not with_breaks:
+        return "\n".join(lines).strip() + "\n"
+    lines.extend(["", "## 接不上、要改的地方", ""])
+    if not breaks:
+        lines.append("没有。")
+    else:
+        for item in breaks:
+            lines.append(f"- {item['道具或地点']}｜改哪里：{item['改哪里']}")
+            lines.append(f"  上一条：{item['上一条']}")
+            lines.append(f"  下一条：{item['下一条']}")
+            lines.append(f"  依据：{item['依据']}")
+            lines.append(f"  改法：{item['改法']}")
+    return "\n".join(lines).strip() + "\n"
+
+
+def _format_state_breaks(breaks: list[dict[str, Any]]) -> str:
+    lines = []
+    for item in breaks:
+        lines.append(
+            f"- {item['道具或地点']}｜改哪里：{item['改哪里']}\n"
+            f"  上一条：{item['上一条']}\n"
+            f"  下一条：{item['下一条']}\n"
+            f"  依据：{item['依据']}\n"
+            f"  改法：{item['改法']}"
+        )
+    return "\n".join(lines)
+
+
+def check_state_continuity(
+    *,
+    text: str,
+    records: list[dict[str, Any]],
+    model: str,
+    temperature: float = 0.0,
+) -> list[dict[str, Any]]:
+    """对照状态记录。接不上时指出要改的那一句。"""
+    from utils import extract_json_from_advice_file
+
+    body = (text or "").strip()
+    if not body or not records:
+        return []
+    prompt = render_prompt(
+        STATE_JUDGE_PROMPT,
+        LEDGER=format_state_ledger(records, with_breaks=False),
+        TEXT=body,
+    )
+    try:
+        data = extract_json_from_advice_file(
+            _call_llm(prompt, model=model, temperature=temperature)
+        )
+    except Exception:
+        data = {}
+    items = data.get("断开") if isinstance(data, dict) else None
+    breaks = []
+    for item in items if isinstance(items, list) else []:
+        row = normalize_state_break(item, body)
+        if row:
+            breaks.append(row)
+    return breaks
+
+
+def repair_state_breaks(
+    text: str,
+    breaks: list[dict[str, Any]],
+    *,
+    model: str,
+    temperature: float,
+) -> str:
+    """只改接不上的那一句。改完过短或为空时保留原文。"""
+    if not breaks:
+        return text
+    raw = _call_llm(
+        render_prompt(
+            STATE_REPAIR_PROMPT,
+            TEXT=text.strip(),
+            BREAKS=_format_state_breaks(breaks),
+        ),
+        model=model,
+        temperature=temperature,
+    )
+    revised = (raw or "").strip()
+    if len(revised) < len(text.strip()) * 0.5:
+        return text
+    if text.lstrip().startswith("#") and not revised.lstrip().startswith("#"):
+        revised = text.strip().splitlines()[0] + "\n\n" + revised
+    return revised
+
+
+def align_state(
+    text: str,
+    verdict: dict[str, Any],
+    *,
+    model: str,
+    judge_model: str,
+    temperature: float,
+) -> tuple[str, dict[str, Any]]:
+    """记下叙事事实，接不上就改指出的那一句，最多两轮。"""
+    records = extract_state_ledger(text, model=judge_model)
+    breaks = check_state_continuity(text=text, records=records, model=judge_model)
+    updated = {**verdict, "state_records": records, "state_breaks": breaks}
+    for _ in range(2):
+        if not breaks:
+            break
+        revised = repair_state_breaks(text, breaks, model=model, temperature=temperature)
+        if revised == text:
+            break
+        text = revised
+        records = extract_state_ledger(text, model=judge_model)
+        breaks = check_state_continuity(text=text, records=records, model=judge_model)
+        updated = {
+            **updated,
+            "state_records": records,
+            "state_breaks": breaks,
+            "state_repair": True,
+        }
+        logger.info("state continuity repair breaks=%s", len(breaks))
+    return text, updated
+
+
+def realign_text_state(
+    text_path: str | Path,
+    ledger_path: str | Path,
+    *,
+    model: str,
+    judge_model: str,
+    temperature: float = 0.2,
+) -> Path:
+    """按当前正文核对叙事事实，接不上就改指出的那一句。"""
+    out_path = Path(text_path)
+    text = out_path.read_text(encoding="utf-8")
+    revised, verdict = align_state(
+        text,
+        {},
+        model=model,
+        judge_model=judge_model,
+        temperature=temperature,
+    )
+    if revised != text:
+        out_path.write_text(revised, encoding="utf-8")
+    Path(ledger_path).write_text(
+        format_state_ledger(
+            list(verdict.get("state_records") or []),
+            list(verdict.get("state_breaks") or []),
+        ),
+        encoding="utf-8",
+    )
+    logger.info(
+        "%s state realign records=%s breaks=%s",
+        out_path.name,
+        len(verdict.get("state_records") or []),
+        len(verdict.get("state_breaks") or []),
+    )
+    return out_path
+
+
+def realign_outline_state(
+    workspace_dir: str | Path,
+    *,
+    model: str,
+    judge_model: str,
+    temperature: float = 0.2,
+) -> Path:
+    """边界裁剪和闪回之后，再按当前大纲核对叙事事实并改接不上的句子。"""
+    workspace = Path(workspace_dir)
+    return realign_text_state(
+        workspace / "outline_E1-E10.md",
+        workspace / "outline_state_ledger.md",
+        model=model,
+        judge_model=judge_model,
+        temperature=temperature,
+    )
+
+
 MISSING_CLAIMS_HEADER = "逐集计划未写上的原子主张。"
 
 
@@ -473,6 +951,7 @@ def run_story_plan(
     max_retries: int = DEFAULT_MAX_JUDGE_RETRIES,
     use_emotion: bool = True,
     use_claims: bool = False,
+    use_judge: bool = False,
     episode_start: int = DEFAULT_EPISODE_START,
     episode_end: int = DEFAULT_EPISODE_END,
 ) -> Path:
@@ -480,6 +959,7 @@ def run_story_plan(
 
     use_emotion=False 不读 retrieval_emotion，改用 *_noemo prompt。
     use_claims=False 不抽原子主张，也不做主张核对和补写。
+    use_judge=False 不做主线逻辑评审。原子主张的核对和补写仍由 use_claims 决定。
     episode_start/episode_end 指定本段集数范围，写进 worker 与 judge 的输入。
     调性卡主类型为复仇逆袭、身份隐藏或悬疑权谋时，取消每集强制同场。
     """
@@ -528,7 +1008,7 @@ def run_story_plan(
     last_verdict: dict[str, Any] = {"done": False, "score": 0, "feedback": ""}
     best_key: tuple[int, int, int] | None = None
 
-    attempts = max(1, int(max_retries))
+    attempts = max(1, int(max_retries)) if use_judge else 1
     for round_idx in range(attempts):
         worker_prompt = _append_world_claims(
             build_story_plan_worker_prompt(
@@ -547,6 +1027,21 @@ def run_story_plan(
         body = _normalize_markdown(raw)
         previous = body
 
+        if not use_judge:
+            coverage = check_world_claim_coverage(
+                story_plan=body, claims=claims, model=judge_model_name
+            ) if use_claims else {"missing": [], "hits": []}
+            final_body = body
+            last_verdict = {
+                "done": True,
+                "score": 0,
+                "feedback": "",
+                "judge": False,
+                "missing_claims": coverage["missing"],
+                "claim_hits": len(coverage["hits"]),
+                "round": 1,
+            }
+            break
         verdict = judge_story_plan(
             source=source,
             output=body,
@@ -602,6 +1097,27 @@ def run_story_plan(
         if not blocking and int(last_verdict.get("score") or 0) > JUDGE_PASS_SCORE:
             last_verdict["done"] = True
         break
+
+    if use_claims and final_body and "生成失败" not in final_body[:80]:
+        final_body, last_verdict = align_state(
+            final_body,
+            last_verdict,
+            model=model,
+            judge_model=judge_model_name,
+            temperature=temperature,
+        )
+        (workspace / STATE_LEDGER_FILENAME).write_text(
+            format_state_ledger(
+                list(last_verdict.get("state_records") or []),
+                list(last_verdict.get("state_breaks") or []),
+            ),
+            encoding="utf-8",
+        )
+        logger.info(
+            "story_plan state records=%s breaks=%s",
+            len(last_verdict.get("state_records") or []),
+            len(last_verdict.get("state_breaks") or []),
+        )
 
     out_path.write_text(final_body, encoding="utf-8")
     meta_path = workspace / "story_plan_judge.json"

@@ -251,7 +251,10 @@ def _annotate(
         except Exception:
             data = {}
         notes: dict[int, dict[str, Any]] = {}
-        for item in (data.get("集") if isinstance(data, dict) else None) or []:
+        items = data.get("集") if isinstance(data, dict) else None
+        if not isinstance(items, list):
+            items = []
+        for item in items:
             if not isinstance(item, dict):
                 continue
             n = _as_int(item.get("集"))
@@ -286,9 +289,10 @@ def run_episode_polish(
     max_retries: int = DEFAULT_POLISH_FIX_ROUNDS,
     episode_count: int = DEFAULT_EPISODE_COUNT,
     episode_start: int = 1,
+    use_judge: bool = False,
     **_ignored: Any,
 ) -> Path:
-    """读 episodes 定稿，抽出每集的话连同背景改顺，再重标反转、钩子、重点。"""
+    """读 episodes 定稿，抽出每集的话连同背景改顺，再重标反转、钩子、重点。use_judge=True 才做改写后的核对。"""
     workspace = Path(workspace_dir)
     source_path = workspace / EPISODES_FILENAME
     if not source_path.is_file():
@@ -316,7 +320,7 @@ def run_episode_polish(
             ).items()
         }
         problems = _length_problems(original, revised_abs)
-        if not problems and len(revised_abs) == len(original):
+        if use_judge and not problems and len(revised_abs) == len(original):
             problems = _check_problems(original, revised_abs, characters, model)
         logger.info("episode polish round=%s problems=%s", round_idx + 1, len(problems))
         if best_problems is None or len(problems) <= len(best_problems):

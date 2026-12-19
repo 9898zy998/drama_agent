@@ -31,14 +31,16 @@ DOWNSTREAM_OUTPUTS = (
 )
 
 
-def run_single(workspace: Path, input_path: Path, skip_backstory: bool = False) -> None:
+def run_single(workspace: Path, input_path: Path, skip_backstory: bool = False, use_judge: bool = False) -> None:
     from modules.m01_plan import DEFAULT_DIVISION_MODEL, DEFAULT_EPISODE_MODEL, DEFAULT_OUTLINE_MODEL
     from modules.m04_story_plan import parse_episode_range
     from modules.m06b_backstory import run_backstory
     from modules.m07_division import run_division
     from modules.m08_episode import run_episodes
     from modules.m09_episode_polish import run_episode_polish
+    from prompt_loader import configure_backstory
 
+    configure_backstory(not skip_backstory)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s: %(message)s")
     worldview = input_path.read_text(encoding="utf-8")
     start, end = parse_episode_range(worldview)
@@ -46,15 +48,15 @@ def run_single(workspace: Path, input_path: Path, skip_backstory: bool = False) 
     if not skip_backstory:
         from modules.m06c_boundary import run_boundary
 
-        print(f"[6c] {run_boundary(workspace, model=DEFAULT_OUTLINE_MODEL)}", flush=True)
+        print(f"[6c] {run_boundary(workspace, model=DEFAULT_OUTLINE_MODEL, use_judge=use_judge)}", flush=True)
         print(f"[6b] {run_backstory(workspace, worldview=worldview, model=DEFAULT_OUTLINE_MODEL, episode_count=count)}", flush=True)
-    print(f"[7] {run_division(workspace, worldview=worldview, model=DEFAULT_DIVISION_MODEL, episode_count=count)}", flush=True)
+    print(f"[7] {run_division(workspace, worldview=worldview, model=DEFAULT_DIVISION_MODEL, episode_count=count, use_judge=use_judge)}", flush=True)
     print(
         f"[8] {run_episodes(workspace, worldview=worldview, model=DEFAULT_EPISODE_MODEL, episode_count=count, episode_start=start)}",
         flush=True,
     )
     print(
-        f"[9] {run_episode_polish(workspace, model=DEFAULT_EPISODE_MODEL, episode_count=count, episode_start=start)}",
+        f"[9] {run_episode_polish(workspace, model=DEFAULT_EPISODE_MODEL, episode_count=count, episode_start=start, use_judge=use_judge)}",
         flush=True,
     )
 
@@ -70,7 +72,8 @@ def prepare(source: Path, workspace: Path, force: bool) -> None:
 
 
 def run_one(
-    source: Path, input_path: Path, workspace_root: Path, output_dir: Path, force: bool, skip_backstory: bool
+    source: Path, input_path: Path, workspace_root: Path, output_dir: Path, force: bool, skip_backstory: bool,
+    use_judge: bool = False,
 ) -> dict:
     workspace = workspace_root / source.name
     prepare(source, workspace, force)
@@ -78,6 +81,8 @@ def run_one(
     cmd = [sys.executable, "-u", __file__, "--single", str(workspace), "--input-file", str(input_path)]
     if skip_backstory:
         cmd.append("--skip-backstory")
+    if use_judge:
+        cmd.append("--judge")
     with (workspace / "backstory_run.log").open("a" if skip_backstory else "w", encoding="utf-8") as log:
         proc = subprocess.run(
             cmd,
@@ -116,12 +121,18 @@ def main() -> None:
         action="store_true",
         help="沿用新目录里已补好的 outline，只重跑 division → episodes → polish",
     )
+    parser.add_argument("--judge", action="store_true", help="开启越界、分集和润色的评审（默认关闭）")
     parser.add_argument("--single", default="", help=argparse.SUPPRESS)
     parser.add_argument("--input-file", default="", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     if args.single:
-        run_single(Path(args.single), Path(args.input_file), skip_backstory=args.skip_backstory)
+        run_single(
+            Path(args.single),
+            Path(args.input_file),
+            skip_backstory=args.skip_backstory,
+            use_judge=args.judge,
+        )
         return
 
     source_root = Path(args.source_root)
@@ -144,7 +155,8 @@ def main() -> None:
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
         futures = {
             pool.submit(
-                run_one, source, input_path, workspace_root, output_dir, args.force, args.skip_backstory
+                run_one, source, input_path, workspace_root, output_dir, args.force, args.skip_backstory,
+                args.judge,
             ): source
             for source, input_path in todo
         }

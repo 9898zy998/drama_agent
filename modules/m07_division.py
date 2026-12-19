@@ -441,8 +441,9 @@ def run_division(
     judge_temperature: float = 0.2,
     max_retries: int = DEFAULT_MAX_JUDGE_RETRIES,
     episode_count: int = DEFAULT_EPISODE_COUNT,
+    use_judge: bool = False,
 ) -> Path:
-    """读 world_bible + character_bible + story_plan + outline → 逐集划分 → Judge 面板迭代 → 落盘。
+    """读 world_bible + character_bible + story_plan + outline → 逐集划分。use_judge=True 才跑评审面板。
 
     全部轮次都未通过时，保留结构合格且得分最高的一稿。
     """
@@ -530,7 +531,7 @@ def run_division(
                 "score": 0,
                 "feedback": "结构检查未通过：" + "；".join(structure_issues),
             }
-        else:
+        elif use_judge:
             verdict = run_judge_panel(
                 stage=STAGE_DIVISION,
                 general_prompt=GENERAL_JUDGE_PROMPT,
@@ -542,6 +543,8 @@ def run_division(
                 temperature=judge_temperature,
                 episode_count=episode_count,
             )
+        else:
+            verdict = {"done": True, "score": 0, "feedback": "", "judge": False}
         # 字数均衡不作为结构硬伤：照常让 Judge 打分，但不均衡的一轮不能通过。
         balance, beat_counts = (
             ([], {})
@@ -578,7 +581,7 @@ def run_division(
             best["verdict"]["score"],
         ):
             best = candidate
-        if verdict["done"] and verdict["score"] > JUDGE_PASS_SCORE:
+        if verdict["done"] and (not use_judge or verdict["score"] > JUDGE_PASS_SCORE):
             final = candidate
             break
         feedback = verdict["feedback"]

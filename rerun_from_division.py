@@ -18,7 +18,8 @@ from agent import (
     run_module8_episode,
     run_module9_episode_polish,
 )
-from modules.m01_plan import Plan
+from modules.m01_plan import DEFAULT_DIVISION_MODEL, DEFAULT_EPISODE_MODEL, DEFAULT_OUTLINE_MODEL, Plan
+from modules.m04_story_plan import realign_outline_state, realign_text_state
 from modules.m02a_tone_card import load_tone_card
 from prompt_loader import configure_backstory
 
@@ -37,6 +38,7 @@ def rerun(
     use_emotion: bool,
     use_claims: bool,
     use_backstory: bool,
+    use_judge: bool,
 ) -> str:
     configure_backstory(use_backstory)
     log = (src / "run.log").read_text(encoding="utf-8")
@@ -51,18 +53,38 @@ def rerun(
     if start == "story_plan":
         run_module4_story_plan(
             plan, workspace_dir=dst, plan_store_dir=plan_store,
-            use_emotion=use_emotion, use_claims=use_claims,
+            use_emotion=use_emotion, use_claims=use_claims, use_judge=use_judge,
         )
         run_module6_outline(
             plan, workspace_dir=dst, plan_store_dir=plan_store,
-            use_emotion=use_emotion, use_reversal=False, use_claims=use_claims,
+            use_emotion=use_emotion, use_reversal=False, use_claims=use_claims, use_judge=use_judge,
         )
-        run_module6c_boundary(plan, workspace_dir=dst, plan_store_dir=plan_store)
+        run_module6c_boundary(plan, workspace_dir=dst, plan_store_dir=plan_store, use_judge=use_judge)
         if use_backstory:
             run_module6b_backstory(plan, workspace_dir=dst, plan_store_dir=plan_store)
-    run_module7_division(plan, workspace_dir=dst, plan_store_dir=plan_store)
+        if use_claims:
+            realign_outline_state(
+                dst,
+                model=DEFAULT_OUTLINE_MODEL,
+                judge_model=DEFAULT_OUTLINE_MODEL,
+            )
+    division = run_module7_division(plan, workspace_dir=dst, plan_store_dir=plan_store, use_judge=use_judge)
+    if use_claims:
+        realign_text_state(
+            division,
+            dst / "division_state_ledger.md",
+            model=DEFAULT_DIVISION_MODEL,
+            judge_model=DEFAULT_DIVISION_MODEL,
+        )
     run_module8_episode(plan, workspace_dir=dst, plan_store_dir=plan_store)
-    fluent = run_module9_episode_polish(plan, workspace_dir=dst, plan_store_dir=plan_store)
+    fluent = run_module9_episode_polish(plan, workspace_dir=dst, plan_store_dir=plan_store, use_judge=use_judge)
+    if use_claims:
+        realign_text_state(
+            fluent,
+            dst / "fluent_state_ledger.md",
+            model=DEFAULT_EPISODE_MODEL,
+            judge_model=DEFAULT_EPISODE_MODEL,
+        )
     shutil.copyfile(fluent, output_dir / f"{src.name}.md")
     return src.name
 
@@ -79,6 +101,7 @@ def main() -> None:
     parser.add_argument("--emotion", action="store_true", help="重跑故事主线时开启感情库（默认关闭）")
     parser.add_argument("--claims", action="store_true", help="重跑故事主线和大纲时开启原子主张（默认关闭）")
     parser.add_argument("--backstory", action="store_true", help="从故事主线重跑时开启观众闪回（默认关闭）")
+    parser.add_argument("--judge", action="store_true", help="开启主线、大纲、越界、分集和润色的评审（默认关闭）")
     args = parser.parse_args()
 
     src_root, dst_root, output_dir, plan_store = map(
@@ -95,6 +118,7 @@ def main() -> None:
             pool.submit(
                 rerun, s, dst_root / s.name, output_dir, plan_store, args.start,
                 use_emotion=args.emotion, use_claims=args.claims, use_backstory=args.backstory,
+                use_judge=args.judge,
             ): s
             for s in srcs
         }

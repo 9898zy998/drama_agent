@@ -10,6 +10,8 @@ import uuid
 from pathlib import Path
 
 from modules.m01_plan import (
+    DEFAULT_DIVISION_MODEL,
+    DEFAULT_EPISODE_MODEL,
     DEFAULT_OUTLINE_MODEL,
     DEFAULT_STORY_PLAN_JUDGE_MODEL,
     Plan,
@@ -21,7 +23,12 @@ from modules.m02a_tone_card import load_tone_card, run_tone_card
 from modules.m02_world_bible import run_world_bible
 from modules.m02b_world_reversal import run_world_reversal
 from modules.m03_character_bible import run_character_bible
-from modules.m04_story_plan import parse_episode_range, run_story_plan
+from modules.m04_story_plan import (
+    parse_episode_range,
+    realign_outline_state,
+    realign_text_state,
+    run_story_plan,
+)
 from modules.m05_retrieve_emotion import run_retrieve_emotion
 from modules.m05b_retrieve_reversal import run_retrieve_reversal
 from modules.m06_outline import run_outline
@@ -119,6 +126,7 @@ def run_module2_world_bible(
     *,
     workspace_dir: Path,
     plan_store_dir: Path,
+    use_judge: bool = False,
 ) -> Path:
     """执行计划中的 world_enrichment 步，写入 world_bible.md 并回写 plan。"""
     step = _find_step(plan, "world_enrichment")
@@ -133,6 +141,7 @@ def run_module2_world_bible(
             plan.input_content,
             workspace_dir,
             model=step.model,
+            use_judge=use_judge,
         )
     except Exception as exc:
         step.status = StepStatus.FAILED.value
@@ -202,6 +211,7 @@ def run_module3_character_bible(
     *,
     workspace_dir: Path,
     plan_store_dir: Path,
+    use_judge: bool = False,
 ) -> Path:
     """执行计划中的 character_enrichment 步，写入 character_bible.md 并回写 plan。"""
     step = _find_step(plan, "character_enrichment")
@@ -216,6 +226,7 @@ def run_module3_character_bible(
             workspace_dir,
             worldview=plan.input_content,
             model=step.model,
+            use_judge=use_judge,
         )
     except Exception as exc:
         step.status = StepStatus.FAILED.value
@@ -289,6 +300,7 @@ def run_module4_story_plan(
     plan_store_dir: Path,
     use_emotion: bool = True,
     use_claims: bool = False,
+    use_judge: bool = False,
 ) -> Path:
     """执行计划中的 story_planning 步，写入 story_plan.md 并回写 plan。"""
     step = _find_step(plan, "story_planning")
@@ -309,6 +321,7 @@ def run_module4_story_plan(
             judge_model=DEFAULT_STORY_PLAN_JUDGE_MODEL,
             use_emotion=use_emotion,
             use_claims=use_claims,
+            use_judge=use_judge,
             episode_start=episode_start,
             episode_end=episode_end,
         )
@@ -343,6 +356,7 @@ def run_module6_outline(
     use_emotion: bool = True,
     use_reversal: bool = False,
     use_claims: bool = False,
+    use_judge: bool = False,
 ) -> Path:
     """执行计划中的 outline_batch 步，写入 outline_E1-E10.md 并回写 plan。"""
     step = _find_step(plan, "outline_batch")
@@ -359,6 +373,7 @@ def run_module6_outline(
             use_emotion=use_emotion,
             use_reversal=use_reversal,
             use_claims=use_claims,
+            use_judge=use_judge,
             episode_count=int(plan.episode_count),
         )
     except Exception as exc:
@@ -389,6 +404,7 @@ def run_module6c_boundary(
     *,
     workspace_dir: Path,
     plan_store_dir: Path,
+    use_judge: bool = False,
 ) -> Path:
     """执行 outline_boundary：按 story_plan 的剧情落点和禁止提前描写内容，裁掉 outline 越界的部分。"""
     step = _find_step(plan, "outline_boundary")
@@ -399,7 +415,7 @@ def run_module6c_boundary(
     save_plan(plan, plan_store_dir)
 
     try:
-        out_path = run_boundary(workspace_dir, model=step.model)
+        out_path = run_boundary(workspace_dir, model=step.model, use_judge=use_judge)
     except Exception as exc:
         step.status = StepStatus.FAILED.value
         step.judge_feedback = str(exc)
@@ -478,6 +494,7 @@ def run_module7_division(
     *,
     workspace_dir: Path,
     plan_store_dir: Path,
+    use_judge: bool = False,
 ) -> Path:
     """执行计划中的 episode_division 步：把 outline 划分到各集，写入 division_E1-E10.md。"""
     step = _find_step(plan, "episode_division")
@@ -493,6 +510,7 @@ def run_module7_division(
             worldview=plan.input_content,
             model=step.model,
             episode_count=int(plan.episode_count),
+            use_judge=use_judge,
         )
     except Exception as exc:
         step.status = StepStatus.FAILED.value
@@ -567,6 +585,7 @@ def run_module9_episode_polish(
     *,
     workspace_dir: Path,
     plan_store_dir: Path,
+    use_judge: bool = False,
 ) -> Path:
     """执行 episode_polish：把各集正文改得更有逻辑、更流畅，不改已发生的事。"""
     step = _find_step(plan, "episode_polish")
@@ -585,6 +604,7 @@ def run_module9_episode_polish(
             model=step.model,
             episode_count=int(plan.episode_count),
             episode_start=episode_start,
+            use_judge=use_judge,
         )
     except Exception as exc:
         step.status = StepStatus.FAILED.value
@@ -609,7 +629,7 @@ def run_module9_episode_polish(
 # ================================== 上面是模块9 ==================================
 
 
-def run_outline_from_candidates(workspace_dir: Path, k: int, *, use_claims: bool = False) -> None:
+def run_outline_from_candidates(workspace_dir: Path, k: int, *, use_claims: bool = False, use_judge: bool = False) -> None:
     """用已写好的 10 条或 20 条反转候选，只重跑 outline。"""
     src = f"retrieval_reversal_{k}.md"
     out = f"outline_E1-E10_k{k}.md"
@@ -622,6 +642,7 @@ def run_outline_from_candidates(workspace_dir: Path, k: int, *, use_claims: bool
         use_emotion=True,
         use_reversal=True,
         use_claims=use_claims,
+        use_judge=use_judge,
         reversal_filename=src,
         output_filename=out,
         judge_meta_filename=meta,
@@ -629,7 +650,7 @@ def run_outline_from_candidates(workspace_dir: Path, k: int, *, use_claims: bool
     print(f"[候选{k}] outline -> {path}")
 
 
-def run_reversal_ablation(workspace_dir: Path, *, use_claims: bool = False) -> None:
+def run_reversal_ablation(workspace_dir: Path, *, use_claims: bool = False, use_judge: bool = False) -> None:
     """同一份 story_plan 上各跑一遍有反转、无反转的 outline，不重跑前面的模块。"""
     print(f"[消融] 工作区 {workspace_dir}")
     rev_path = run_outline(
@@ -637,6 +658,7 @@ def run_reversal_ablation(workspace_dir: Path, *, use_claims: bool = False) -> N
         use_emotion=True,
         use_reversal=True,
         use_claims=use_claims,
+        use_judge=use_judge,
         output_filename="outline_E1-E10_rev.md",
         judge_meta_filename="outline_rev_judge.json",
     )
@@ -646,6 +668,7 @@ def run_reversal_ablation(workspace_dir: Path, *, use_claims: bool = False) -> N
         use_emotion=True,
         use_reversal=False,
         use_claims=use_claims,
+        use_judge=use_judge,
         output_filename="outline_E1-E10_norev.md",
         judge_meta_filename="outline_norev_judge.json",
     )
@@ -700,6 +723,11 @@ def main() -> None:
         help="开启原子主张：从梗概和故事主线抽取主张，并在主线与大纲里核对、补写（默认关闭）",
     )
     parser.add_argument(
+        "--judge",
+        action="store_true",
+        help="开启概述、人设、主线、大纲、越界、分集和润色的评审。默认关闭。原子主张、闪回和情感检索库的核对仍由各自的开关决定",
+    )
+    parser.add_argument(
         "--world-reversal",
         action="store_true",
         help="开启模块2b：从反转库检索事件融入 world_bible_enriched（默认关闭）",
@@ -739,6 +767,7 @@ def main() -> None:
     use_emotion = args.emotion
     use_claims = args.claims
     use_reversal = args.reversal
+    use_judge = args.judge
 
     if args.backstory_only:
         workspace_dir = Path(args.workspace) if args.workspace else DEFAULT_WORKSPACE
@@ -753,9 +782,9 @@ def main() -> None:
         workspace_dir = Path(args.workspace) if args.workspace else DEFAULT_WORKSPACE
         load_tone_card(workspace_dir)
         if args.outline_k:
-            run_outline_from_candidates(workspace_dir, args.outline_k, use_claims=use_claims)
+            run_outline_from_candidates(workspace_dir, args.outline_k, use_claims=use_claims, use_judge=use_judge)
         if args.ablation_reversal:
-            run_reversal_ablation(workspace_dir, use_claims=use_claims)
+            run_reversal_ablation(workspace_dir, use_claims=use_claims, use_judge=use_judge)
         return
 
     if not args.input_file:
@@ -779,6 +808,10 @@ def main() -> None:
     )
 
     print(f"[模块1] plan -> {plan_path}")
+    if use_judge:
+        print("[评审] 已开启")
+    else:
+        print("[评审] 已跳过（加 --judge 开启）；原子主张、闪回、情感检索库仍按各自开关运行")
     tone_path = run_module2a_tone_card(
         plan,
         workspace_dir=workspace_dir,
@@ -790,6 +823,7 @@ def main() -> None:
         plan,
         workspace_dir=workspace_dir,
         plan_store_dir=plan_store_dir,
+        use_judge=use_judge,
     )
     print(f"[模块2] world_bible -> {world_path}")
 
@@ -808,6 +842,7 @@ def main() -> None:
         plan,
         workspace_dir=workspace_dir,
         plan_store_dir=plan_store_dir,
+        use_judge=use_judge,
     )
     print(f"[模块3] character_bible -> {character_path}")
 
@@ -829,6 +864,7 @@ def main() -> None:
         plan_store_dir=plan_store_dir,
         use_emotion=use_emotion,
         use_claims=use_claims,
+        use_judge=use_judge,
     )
     print(f"[模块4] story_plan -> {story_path}")
 
@@ -845,6 +881,7 @@ def main() -> None:
         use_emotion=use_emotion,
         use_reversal=use_reversal,
         use_claims=use_claims,
+        use_judge=use_judge,
     )
     print(f"[模块6] outline -> {outline_path}")
 
@@ -852,6 +889,7 @@ def main() -> None:
         plan,
         workspace_dir=workspace_dir,
         plan_store_dir=plan_store_dir,
+        use_judge=use_judge,
     )
     print(f"[模块6c] outline（已裁越界） -> {boundary_path}")
 
@@ -866,12 +904,34 @@ def main() -> None:
         )
         print(f"[模块6b] outline（含闪回） -> {backstory_path}")
 
+    if use_claims:
+        outline_step = _find_step(plan, "outline_batch")
+        outline_model = outline_step.model if outline_step is not None else DEFAULT_OUTLINE_MODEL
+        realigned = realign_outline_state(
+            workspace_dir,
+            model=outline_model,
+            judge_model=outline_model,
+        )
+        print(f"[模块6d] outline（叙事事实已核对） -> {realigned}")
+
     division_path = run_module7_division(
         plan,
         workspace_dir=workspace_dir,
         plan_store_dir=plan_store_dir,
+        use_judge=use_judge,
     )
     print(f"[模块7] division -> {division_path}")
+
+    if use_claims:
+        division_step = _find_step(plan, "episode_division")
+        division_model = division_step.model if division_step is not None else DEFAULT_DIVISION_MODEL
+        realign_text_state(
+            division_path,
+            Path(workspace_dir) / "division_state_ledger.md",
+            model=division_model,
+            judge_model=division_model,
+        )
+        print(f"[模块7d] division（叙事事实已核对） -> {division_path}")
 
     episodes_path = run_module8_episode(
         plan,
@@ -884,8 +944,19 @@ def main() -> None:
         plan,
         workspace_dir=workspace_dir,
         plan_store_dir=plan_store_dir,
+        use_judge=use_judge,
     )
     print(f"[模块9] {FLUENT_FILENAME} -> {fluent_path}")
+    if use_claims:
+        polish_step = _find_step(plan, "episode_polish")
+        polish_model = polish_step.model if polish_step is not None else DEFAULT_EPISODE_MODEL
+        realign_text_state(
+            fluent_path,
+            Path(workspace_dir) / "fluent_state_ledger.md",
+            model=polish_model,
+            judge_model=polish_model,
+        )
+        print(f"[模块9d] {FLUENT_FILENAME}（叙事事实已核对） -> {fluent_path}")
     if args.output:
         dest = Path(args.output).expanduser()
         dest.parent.mkdir(parents=True, exist_ok=True)

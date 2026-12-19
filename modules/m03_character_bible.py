@@ -106,8 +106,9 @@ def run_character_bible(
     judge_model: str | None = None,
     temperature: float = 0.2,
     max_retries: int = DEFAULT_MAX_JUDGE_RETRIES,
+    use_judge: bool = False,
 ) -> Path:
-    """读补过事件的概述 → 生成人设 → 逻辑 Judge 迭代 → 落盘 character_bible.md。"""
+    """读补过事件的概述，生成人设。use_judge=True 才做逻辑评审并按反馈重写。"""
     workspace = Path(workspace_dir)
     workspace.mkdir(parents=True, exist_ok=True)
     out_path = workspace / CHARACTER_BIBLE_FILENAME
@@ -119,7 +120,7 @@ def run_character_bible(
     final_body = ""
     last_verdict: dict[str, Any] = {"done": False, "score": 0, "feedback": ""}
 
-    attempts = max(1, int(max_retries))
+    attempts = max(1, int(max_retries)) if use_judge else 1
     for round_idx in range(attempts):
         worker_prompt = build_character_worker_prompt(
             worldview=worldview,
@@ -132,6 +133,9 @@ def run_character_bible(
         previous = body
         final_body = body
 
+        if not use_judge:
+            last_verdict = {"done": True, "score": 0, "feedback": "", "judge": False}
+            break
         verdict = judge_character_bible(
             source=world_bible,
             output=body,

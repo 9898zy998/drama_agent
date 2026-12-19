@@ -11,7 +11,7 @@ from typing import Any
 
 from modules.m01_plan import DEFAULT_EPISODE_COUNT, DEFAULT_OUTLINE_MODEL
 from modules.m02b_world_reversal import load_world_bible
-from modules.m04_story_plan import attach_claim_coverage, claim_is_covered
+from modules.m04_story_plan import align_state, attach_claim_coverage, claim_is_covered, format_state_ledger
 from prompt_loader import render_prompt
 
 logger = logging.getLogger(__name__)
@@ -488,6 +488,7 @@ def run_outline(
     use_emotion: bool = True,
     use_reversal: bool = True,
     use_claims: bool = False,
+    use_judge: bool = False,
     output_filename: str = OUTLINE_FILENAME,
     judge_meta_filename: str = "outline_judge.json",
     reversal_filename: str = RETRIEVAL_REVERSAL_FILENAME,
@@ -498,6 +499,7 @@ def run_outline(
 
     use_emotion=False 不读 retrieval_emotion。use_reversal=False 不读 retrieval_reversal，并改用去掉反转用法的 prompt。
     use_claims=False 不从故事主线抽原子主张，也不做主张核对和补写。
+    use_judge=False 不做大纲逻辑评审和动机评审。原子主张的核对和补写仍由 use_claims 决定。
     """
     workspace = Path(workspace_dir)
     workspace.mkdir(parents=True, exist_ok=True)
@@ -546,7 +548,7 @@ def run_outline(
     last_verdict: dict[str, Any] = {"done": False, "score": 0, "feedback": ""}
     best_key: tuple[int, int, int, int] | None = None
 
-    attempts = max(1, int(max_retries))
+    attempts = max(1, int(max_retries)) if use_judge else 1
     for round_idx in range(attempts):
         worker_prompt = _append_claims(
             build_outline_worker_prompt(
@@ -567,6 +569,23 @@ def run_outline(
         body = _normalize_markdown(raw)
         previous = body
 
+        if not use_judge:
+            coverage = check_claim_coverage(
+                outline=body, claims=claims, model=judge_model_name
+            ) if use_claims else {"missing": [], "hits": []}
+            final_body = body
+            last_verdict = {
+                "done": True,
+                "score": 0,
+                "feedback": "",
+                "judge": False,
+                "missing_claims": coverage["missing"],
+                "claim_hits": len(coverage["hits"]),
+                "hook_problems": 0,
+                "motive_problems": 0,
+                "round": 1,
+            }
+            break
         verdict = judge_outline(
             source=source,
             output=body,
@@ -621,6 +640,27 @@ def run_outline(
         if problems == 0 and int(last_verdict.get("score", 0)) > JUDGE_PASS_SCORE:
             last_verdict["done"] = True
         break
+
+    if use_claims and final_body and "生成失败" not in final_body[:80]:
+        final_body, last_verdict = align_state(
+            final_body,
+            last_verdict,
+            model=model,
+            judge_model=judge_model_name,
+            temperature=temperature,
+        )
+        (workspace / "outline_state_ledger.md").write_text(
+            format_state_ledger(
+                list(last_verdict.get("state_records") or []),
+                list(last_verdict.get("state_breaks") or []),
+            ),
+            encoding="utf-8",
+        )
+        logger.info(
+            "outline state records=%s breaks=%s",
+            len(last_verdict.get("state_records") or []),
+            len(last_verdict.get("state_breaks") or []),
+        )
 
     out_path.write_text(final_body, encoding="utf-8")
     meta_path = workspace / judge_meta_filename

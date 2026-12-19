@@ -266,8 +266,9 @@ def run_boundary(
     judge_model: str | None = None,
     temperature: float = 0.0,
     max_rounds: int = DEFAULT_MAX_ROUNDS,
+    use_judge: bool = False,
 ) -> Path:
-    """读 outline + story_plan 的边界 → 找落点和禁止项 → Judge 复核 → 裁掉越界部分，迭代到没有越界。
+    """读 outline + story_plan 的边界，找落点和禁止项并裁掉越界部分。use_judge=True 才复核每一处裁剪。
 
     裁剪前的大纲另存为 outline_E1-E10_pre_boundary.md；故事计划没写边界时原样保留。
     """
@@ -300,14 +301,17 @@ def run_boundary(
                 model=model,
                 temperature=temperature,
             )
-            passed, problems = confirm_cuts(
-                cuts,
-                outline=outline,
-                story_plan=story_plan,
-                landing=landing,
-                forbidden=forbidden,
-                model=judge_model_name,
-            )
+            if use_judge:
+                passed, problems = confirm_cuts(
+                    cuts,
+                    outline=outline,
+                    story_plan=story_plan,
+                    landing=landing,
+                    forbidden=forbidden,
+                    model=judge_model_name,
+                )
+            else:
+                passed, problems = cuts, []
             if passed:
                 outline = apply_cuts(outline, events, passed)
                 removed.extend({**c, "轮次": round_idx + 1} for c in passed)

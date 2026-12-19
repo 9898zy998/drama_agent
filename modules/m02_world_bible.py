@@ -267,8 +267,9 @@ def run_world_bible(
     judge_model: str | None = None,
     temperature: float = 0.2,
     max_retries: int = DEFAULT_MAX_JUDGE_RETRIES,
+    use_judge: bool = False,
 ) -> Path:
-    """扩写 → 逻辑 Judge → 带反馈重写，落盘得分最高的一版 world_bible.md。"""
+    """扩写概述。use_judge=True 才做逻辑评审并按反馈重写；否则生成后只按分集分配检查。"""
     from modules.m04_story_plan import parse_episode_range
 
     workspace = Path(workspace_dir)
@@ -289,7 +290,10 @@ def run_world_bible(
         prompt = build_world_bible_prompt(worldview, previous_output=previous, feedback=feedback)
         allocation, text = split_allocation(_call_llm(prompt, model=model, temperature=temperature))
         body = _normalize_markdown(text)
-        verdict = judge_world_bible(source=worldview, output=body, model=judge_model_name)
+        if use_judge:
+            verdict = judge_world_bible(source=worldview, output=body, model=judge_model_name)
+        else:
+            verdict = {"done": True, "score": 0, "feedback": "", "judge": False}
         alloc_issues = allocation_problems(allocation, clauses, start, end)
         if alloc_issues:
             verdict["done"] = False

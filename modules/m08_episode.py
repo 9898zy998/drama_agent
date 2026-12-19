@@ -255,7 +255,10 @@ def run_episodes(
         except Exception:
             data = {}
         notes: dict[int, dict[str, Any]] = {}
-        for item in (data.get("集") if isinstance(data, dict) else None) or []:
+        items = data.get("集") if isinstance(data, dict) else None
+        if not isinstance(items, list):
+            items = []
+        for item in items:
             if not isinstance(item, dict):
                 continue
             try:
